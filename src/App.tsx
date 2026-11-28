@@ -269,12 +269,45 @@ export default function App() {
           </nav>
         </div>
 
-        <div className="px-2.5 py-2 rounded-md bg-[#1c1c1c] border border-[#2e2e2e] text-[11px] font-mono flex items-center gap-2">
-          <span className={`w-1.5 h-1.5 rounded-full ${user ? 'bg-[#3ecf8e]' : 'bg-[#707070]'}`} />
-          <span className={user ? 'text-[#ededed]' : 'text-[#8f8f8f]'}>
-            {user ? 'cloud synced' : 'local mode'}
-          </span>
-        </div>
+        {user ? (
+          <button
+            onClick={() => setTab('profile')}
+            className="w-full p-2 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] hover:border-[#3e3e3e] flex items-center gap-2.5 text-left transition-colors"
+          >
+            {user.avatarUrl ? (
+              <img
+                src={user.avatarUrl}
+                alt={user.fullName || 'User'}
+                referrerPolicy="no-referrer"
+                className="w-7 h-7 rounded-full border border-[#2e2e2e] object-cover shrink-0"
+              />
+            ) : (
+              <div className="w-7 h-7 rounded-full bg-[#006239] border border-[#3ecf8e]/45 text-[#3ecf8e] text-xs font-semibold flex items-center justify-center shrink-0">
+                {(user.fullName || user.email || 'U').charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-medium text-[#ededed] truncate">
+                {user.fullName || user.email?.split('@')[0] || 'Account'}
+              </div>
+              <div className="text-[10px] font-mono text-[#8f8f8f] flex items-center gap-1.5 mt-0.5">
+                <span className={`w-1.5 h-1.5 rounded-full ${syncStatus === 'syncing' ? 'bg-amber-400 animate-pulse' : 'bg-[#3ecf8e]'}`} />
+                <span className="truncate">{syncStatus === 'syncing' ? 'syncing...' : 'cloud synced'}</span>
+              </div>
+            </div>
+          </button>
+        ) : (
+          <button
+            onClick={() => setTab('profile')}
+            className="w-full px-2.5 py-2 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-[11px] font-mono flex items-center justify-between text-[#8f8f8f] hover:text-[#ededed] transition-colors"
+          >
+            <span className="flex items-center gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#707070]" />
+              <span>local mode</span>
+            </span>
+            <span className="text-[#3ecf8e]">Sign in</span>
+          </button>
+        )}
       </aside>
 
       {/* Main Content */}
