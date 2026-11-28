@@ -1,0 +1,367 @@
+import type { AppState, ActiveWorkout, CompletedWorkout, ExerciseTemplate, WorkoutPR } from '../types';
+import { BUILTIN_EXERCISES, SEED_FOLDERS, SEED_ROUTINES } from '../data/exercises';
+import { supabase } from './supabase';
+
+const STORAGE_KEY = 'hevy_webapp_state_v1';
+
+export function uid(prefix = 'id'): string {
+  return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+}
+
+export function getDefaultState(): AppState {
+  return {
+    folders: SEED_FOLDERS,
+    routines: SEED_ROUTINES,
+    workouts: [],
+    customExercises: [],
+    measurements: [],
+    activeWorkout: null,
+    preferences: {
+      weightUnit: 'kg',
+      defaultRestSec: 90,
+    },
+  };
+}
+
+export function loadLocalState(): AppState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return getDefaultState();
+    const parsed = JSON.parse(raw);
+    return {
+      ...getDefaultState(),
+      ...parsed,
+      preferences: {
+        ...getDefaultState().preferences,
+        ...(parsed.preferences || {}),
+      },
+    };
+  } catch {
+    return getDefaultState();
+  }
+}
+
+export function saveLocalState(state: AppState): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // ignore quota errors
+  }
+}
+
+export function calcEstimated1RM(weight: number, reps: number): number {
+  if (weight <= 0 || reps <= 0) return 0;
+  if (reps === 1) return weight;
+  // Epley formula (same as Hevy)
+  return Math.round(weight * (1 + reps / 30) * 10) / 10;
+}
+
+export function getPreviousPerformance(
+  workouts: CompletedWorkout[],
+  exerciseTemplateId: string
+): Array<{ weight: number; reps: number }> {
+  for (const w of workouts) {
+    const ex = w.exercises.find((e) => e.exerciseTemplateId === exerciseTemplateId);
+    if (ex) {
+      const done = ex.sets.filter((s) => s.completed && Number(s.weight) > 0 && Number(s.reps) > 0);
+      if (done.length > 0) {
+        return done.map((s) => ({ weight: Number(s.weight), reps: Number(s.reps) }));
+      }
+    }
+  }
+  return [];
+}
+
+export function computeWorkoutPRs(
+  active: ActiveWorkout,
+  history: CompletedWorkout[],
+  allExercises: ExerciseTemplate[]
+): WorkoutPR[] {
+  const prs: WorkoutPR[] = [];
+  const exMap = new Map(allExercises.map((e) => [e.id, e.name]));
+
+  for (const ex of active.exercises) {
+    const completedSets = ex.sets.filter(
+      (s) => s.completed && s.type !== 'warmup' && Number(s.weight) > 0 && Number(s.reps) > 0
+    );
+    if (completedSets.length === 0) continue;
+
+    let prevMaxWeight = 0;
+    let prevMax1RM = 0;
+    let prevMaxVol = 0;
+
+    for (const w of history) {
+      for (const we of w.exercises) {
+        if (we.exerciseTemplateId !== ex.exerciseTemplateId) continue;
+        let vol = 0;
+        for (const s of we.sets) {
+          if (!s.completed || s.type === 'warmup') continue;
+          const wt = Number(s.weight) || 0;
+          const rp = Number(s.reps) || 0;
+          if (wt > prevMaxWeight) prevMaxWeight = wt;
+          const orm = calcEstimated1RM(wt, rp);
+          if (orm > prevMax1RM) prevMax1RM = orm;
+          vol += wt * rp;
+        }
+        if (vol > prevMaxVol) prevMaxVol = vol;
+      }
+    }
+
+    let curMaxWeight = 0;
+    let curMax1RM = 0;
+    let curVol = 0;
+    for (const s of completedSets) {
+      const wt = Number(s.weight) || 0;
+      const rp = Number(s.reps) || 0;
+      if (wt > curMaxWeight) curMaxWeight = wt;
+      const orm = calcEstimated1RM(wt, rp);
+      if (orm > curMax1RM) curMax1RM = orm;
+      curVol += wt * rp;
+    }
+
+    const name = exMap.get(ex.exerciseTemplateId) || 'Exercise';
+    if (curMaxWeight > prevMaxWeight && prevMaxWeight > 0) {
+      prs.push({ exerciseTemplateId: ex.exerciseTemplateId, exerciseName: name, type: 'weight', value: curMaxWeight });
+    }
+    if (curMax1RM > prevMax1RM && prevMax1RM > 0) {
+      prs.push({ exerciseTemplateId: ex.exerciseTemplateId, exerciseName: name, type: '1rm', value: curMax1RM });
+    }
+    if (curVol > prevMaxVol && prevMaxVol > 0) {
+      prs.push({ exerciseTemplateId: ex.exerciseTemplateId, exerciseName: name, type: 'volume', value: Math.round(curVol) });
+    }
+  }
+  return prs;
+}
+
+export function playRestBeep(): void {
+  try {
+    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    [0, 0.22].forEach((offset) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime + offset);
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + offset);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + offset + 0.18);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(ctx.currentTime + offset);
+      osc.stop(ctx.currentTime + offset + 0.19);
+    });
+  } catch {
+    // ignore audio block
+  }
+}
+
+export function exportWorkoutsToHevyCSV(workouts: CompletedWorkout[], allExercises: ExerciseTemplate[]): string {
+  const exMap = new Map(allExercises.map((e) => [e.id, e.name]));
+  const header = [
+    'title',
+    'start_time',
+    'end_time',
+    'description',
+    'exercise_title',
+    'superset_id',
+    'exercise_notes',
+    'set_index',
+    'set_type',
+    'weight_kg',
+    'reps',
+    'rpe',
+  ].join(',');
+
+  const rows: string[] = [header];
+  const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+
+  for (const w of workouts) {
+    for (const ex of w.exercises) {
+      const exName = exMap.get(ex.exerciseTemplateId) || ex.exerciseTemplateId;
+      ex.sets.forEach((s, idx) => {
+        if (!s.completed) return;
+        rows.push(
+          [
+            esc(w.title),
+            esc(w.startedAt),
+            esc(w.endedAt),
+            esc(w.notes),
+            esc(exName),
+            esc(ex.supersetId || ''),
+            esc(ex.notes),
+            idx,
+            esc(s.type),
+            s.weight === '' ? '' : s.weight,
+            s.reps === '' ? '' : s.reps,
+            s.rpe === '' || s.rpe === undefined ? '' : s.rpe,
+          ].join(',')
+        );
+      });
+    }
+  }
+  return rows.join('\n');
+}
+
+// ---------- Cloud Sync with Supabase ----------
+
+export async function pullCloudState(userId: string): Promise<Partial<AppState> | null> {
+  if (!supabase) return null;
+  try {
+    const [foldersRes, routinesRes, workoutsRes, customExRes, measRes, profRes] = await Promise.all([
+      supabase.from('routine_folders').select('*').eq('user_id', userId).order('sort_order'),
+      supabase.from('routines').select('*').eq('user_id', userId).order('updated_at', { ascending: false }),
+      supabase.from('workouts').select('*').eq('user_id', userId).order('started_at', { ascending: false }),
+      supabase.from('custom_exercises').select('*').eq('user_id', userId),
+      supabase.from('body_measurements').select('*').eq('user_id', userId).order('recorded_date', { ascending: false }),
+      supabase.from('user_profiles').select('*').eq('id', userId).maybeSingle(),
+    ]);
+
+    if (foldersRes.error || routinesRes.error || workoutsRes.error) return null;
+
+    const folders = (foldersRes.data || []).map((f) => ({
+      id: f.id,
+      name: f.name,
+      sortOrder: f.sort_order ?? 0,
+    }));
+    const routines = (routinesRes.data || []).map((r) => ({
+      id: r.id,
+      folderId: r.folder_id,
+      title: r.title,
+      notes: r.notes || '',
+      exercises: r.exercises || [],
+      updatedAt: r.updated_at,
+    }));
+    const workouts = (workoutsRes.data || []).map((w) => ({
+      id: w.id,
+      routineId: w.routine_id,
+      title: w.title,
+      notes: w.notes || '',
+      startedAt: w.started_at,
+      endedAt: w.ended_at,
+      durationSec: w.duration_sec || 0,
+      totalVolume: Number(w.total_volume) || 0,
+      totalSets: w.total_sets || 0,
+      exercises: w.exercises || [],
+      prs: w.prs || [],
+    }));
+    const customExercises = (customExRes.data || []).map((e) => ({
+      id: e.id,
+      name: e.name,
+      muscleGroup: e.muscle_group,
+      equipment: e.equipment,
+      notes: e.notes || '',
+      isCustom: true,
+    }));
+    const measurements = (measRes.data || []).map((m) => ({
+      id: m.id,
+      date: m.recorded_date,
+      weightKg: m.weight_kg ?? '',
+      bodyFatPct: m.body_fat_pct ?? '',
+      notes: m.notes || '',
+    }));
+
+    // If cloud is completely empty (brand new user), return null so local seed can be pushed up
+    if (folders.length === 0 && routines.length === 0 && workouts.length === 0 && customExercises.length === 0) {
+      return null;
+    }
+
+    return {
+      folders,
+      routines,
+      workouts,
+      customExercises,
+      measurements,
+      preferences: profRes.data
+        ? {
+            weightUnit: profRes.data.weight_unit || 'kg',
+            defaultRestSec: profRes.data.default_rest_sec || 90,
+          }
+        : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export async function pushCloudState(userId: string, state: AppState, email?: string, fullName?: string, avatarUrl?: string): Promise<boolean> {
+  if (!supabase) return false;
+  try {
+    await supabase.from('user_profiles').upsert({
+      id: userId,
+      email: email || null,
+      full_name: fullName || null,
+      avatar_url: avatarUrl || null,
+      weight_unit: state.preferences.weightUnit,
+      default_rest_sec: state.preferences.defaultRestSec,
+      updated_at: new Date().toISOString(),
+    });
+
+    if (state.folders.length > 0) {
+      await supabase.from('routine_folders').upsert(
+        state.folders.map((f) => ({ id: f.id, user_id: userId, name: f.name, sort_order: f.sortOrder }))
+      );
+    }
+    if (state.routines.length > 0) {
+      await supabase.from('routines').upsert(
+        state.routines.map((r) => ({
+          id: r.id,
+          user_id: userId,
+          folder_id: r.folderId,
+          title: r.title,
+          notes: r.notes,
+          exercises: r.exercises,
+          updated_at: r.updatedAt,
+        }))
+      );
+    }
+    if (state.workouts.length > 0) {
+      await supabase.from('workouts').upsert(
+        state.workouts.map((w) => ({
+          id: w.id,
+          user_id: userId,
+          routine_id: w.routineId,
+          title: w.title,
+          notes: w.notes,
+          started_at: w.startedAt,
+          ended_at: w.endedAt,
+          duration_sec: w.durationSec,
+          total_volume: w.totalVolume,
+          total_sets: w.totalSets,
+          exercises: w.exercises,
+          prs: w.prs,
+        }))
+      );
+    }
+    if (state.customExercises.length > 0) {
+      await supabase.from('custom_exercises').upsert(
+        state.customExercises.map((e) => ({
+          id: e.id,
+          user_id: userId,
+          name: e.name,
+          muscle_group: e.muscleGroup,
+          equipment: e.equipment,
+          notes: e.notes || '',
+        }))
+      );
+    }
+    if (state.measurements.length > 0) {
+      await supabase.from('body_measurements').upsert(
+        state.measurements.map((m) => ({
+          id: m.id,
+          user_id: userId,
+          recorded_date: m.date,
+          weight_kg: m.weightKg === '' ? null : Number(m.weightKg),
+          body_fat_pct: m.bodyFatPct === '' || m.bodyFatPct === undefined ? null : Number(m.bodyFatPct),
+          notes: m.notes || '',
+        }))
+      );
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getAllExercises(state: AppState): ExerciseTemplate[] {
+  return [...state.customExercises, ...BUILTIN_EXERCISES];
+}
