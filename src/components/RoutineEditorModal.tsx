@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, X, Clock, Sparkles, Dumbbell, GripVertical, ChevronUp, ChevronDown, ArrowUpDown, Check } from 'lucide-react';
 import type { ExerciseTemplate, Routine, RoutineExercise, RoutineFolder, SessionType, SetType, YogaStyle } from '../types';
 import { YOGA_STYLES, isYogaSession } from '../data/yoga';
@@ -50,6 +50,81 @@ export const RoutineEditorModal: React.FC<Props> = ({
   } | null>(null);
 
   const ROW_PITCH = 60; // 52px row height + 8px gap
+  const holdTimerRef = useRef<number | null>(null);
+  const holdCleanupRef = useRef<(() => void) | null>(null);
+
+  const clearHoldTimer = () => {
+    if (holdTimerRef.current !== null) {
+      window.clearTimeout(holdTimerRef.current);
+      holdTimerRef.current = null;
+    }
+    if (holdCleanupRef.current) {
+      holdCleanupRef.current();
+      holdCleanupRef.current = null;
+    }
+  };
+
+  useEffect(() => clearHoldTimer, []);
+
+  const handleCardPointerDown = (
+    e: React.PointerEvent,
+    id: string,
+    idx: number,
+    immediate = false,
+  ) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (!immediate) {
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('button, input, select, textarea, a, label')) return;
+    } else {
+      e.preventDefault();
+      e.stopPropagation();
+    }
+
+    clearHoldTimer();
+    const startX = e.clientX;
+    const startY = e.clientY;
+
+    const activate = () => {
+      clearHoldTimer();
+      if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+        try {
+          navigator.vibrate(15);
+        } catch {
+          // ignore
+        }
+      }
+      setDragState({
+        id,
+        startIdx: idx,
+        currentIdx: idx,
+        startY,
+        deltaY: 0,
+      });
+    };
+
+    if (immediate) {
+      activate();
+      return;
+    }
+
+    const onHoldMove = (mv: PointerEvent) => {
+      if (Math.hypot(mv.clientX - startX, mv.clientY - startY) > 8) {
+        clearHoldTimer();
+      }
+    };
+    const onHoldEnd = () => clearHoldTimer();
+
+    window.addEventListener('pointermove', onHoldMove);
+    window.addEventListener('pointerup', onHoldEnd);
+    window.addEventListener('pointercancel', onHoldEnd);
+    holdCleanupRef.current = () => {
+      window.removeEventListener('pointermove', onHoldMove);
+      window.removeEventListener('pointerup', onHoldEnd);
+      window.removeEventListener('pointercancel', onHoldEnd);
+    };
+    holdTimerRef.current = window.setTimeout(activate, 350);
+  };
 
   const moveExercise = (from: number, to: number) => {
     if (from === to || to < 0 || to >= exercises.length) return;
@@ -257,7 +332,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
             </div>
           )}
 
-          <div className={reorderMode || dragState !== null ? 'relative space-y-2' : 'space-y-4'}>
+          <div className={`${reorderMode || dragState !== null ? 'relative space-y-2' : 'space-y-4'} ${dragState ? 'touch-none select-none' : ''}`}>
           {dragState && (
             <div
               aria-hidden="true"
@@ -354,22 +429,14 @@ export const RoutineEditorModal: React.FC<Props> = ({
               return (
                 <div
                   key={ex.id}
-                  className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3 transition-colors"
+                  onPointerDown={(e) => handleCardPointerDown(e, ex.id, idx, false)}
+                  className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3 transition-colors select-none"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0">
                       <button
                         type="button"
-                        onPointerDown={(e) => {
-                          e.preventDefault();
-                          setDragState({
-                            id: ex.id,
-                            startIdx: idx,
-                            currentIdx: idx,
-                            startY: e.clientY,
-                            deltaY: 0,
-                          });
-                        }}
+                        onPointerDown={(e) => handleCardPointerDown(e, ex.id, idx, true)}
                         title="Hold & drag to reorder"
                         className="mt-0.5 p-0.5 text-[#606060] hover:text-[#ededed] touch-none cursor-grab active:cursor-grabbing shrink-0"
                       >
@@ -472,22 +539,14 @@ export const RoutineEditorModal: React.FC<Props> = ({
             return (
               <div
                 key={ex.id}
-                className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3 transition-colors"
+                onPointerDown={(e) => handleCardPointerDown(e, ex.id, idx, false)}
+                className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3 transition-colors select-none"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0">
                     <button
                       type="button"
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        setDragState({
-                          id: ex.id,
-                          startIdx: idx,
-                          currentIdx: idx,
-                          startY: e.clientY,
-                          deltaY: 0,
-                        });
-                      }}
+                      onPointerDown={(e) => handleCardPointerDown(e, ex.id, idx, true)}
                       title="Hold & drag to reorder"
                       className="mt-0.5 p-0.5 text-[#606060] hover:text-[#ededed] touch-none cursor-grab active:cursor-grabbing shrink-0"
                     >
