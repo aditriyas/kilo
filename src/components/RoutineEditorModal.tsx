@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Plus, Trash2, X, Clock, Sparkles, Dumbbell, GripVertical, ChevronUp, ChevronDown, ArrowUpDown, Check } from 'lucide-react';
 import type { ExerciseTemplate, Routine, RoutineExercise, RoutineFolder, SessionType, SetType, YogaStyle } from '../types';
 import { YOGA_STYLES, isYogaSession } from '../data/yoga';
@@ -41,8 +41,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
   const [exercises, setExercises] = useState<RoutineExercise[]>(initialRoutine?.exercises || []);
   const [showPicker, setShowPicker] = useState(false);
   const [reorderMode, setReorderMode] = useState(false);
-  const [dragIdx, setDragIdx] = useState<number | null>(null);
-  const [overIdx, setOverIdx] = useState<number | null>(null);
+  const [draggingId, setDraggingId] = useState<string | null>(null);
 
   const moveExercise = (from: number, to: number) => {
     if (from === to || to < 0 || to >= exercises.length) return;
@@ -53,6 +52,34 @@ export const RoutineEditorModal: React.FC<Props> = ({
       return next;
     });
   };
+
+  // Live pointer drag-and-drop: holding the grip auto-collapses all cards and reorders in real time
+  useEffect(() => {
+    if (!draggingId) return;
+    const onMove = (e: PointerEvent) => {
+      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ex-id]') as HTMLElement | null;
+      const targetId = el?.dataset.exId;
+      if (!targetId || targetId === draggingId) return;
+      setExercises((prev) => {
+        const from = prev.findIndex((x) => x.id === draggingId);
+        const to = prev.findIndex((x) => x.id === targetId);
+        if (from === -1 || to === -1 || from === to) return prev;
+        const next = [...prev];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        return next;
+      });
+    };
+    const onUp = () => setDraggingId(null);
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [draggingId]);
 
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e])), [allExercises]);
 
@@ -225,47 +252,27 @@ export const RoutineEditorModal: React.FC<Props> = ({
 
           {exercises.map((ex, idx) => {
             const tmpl = exMap.get(ex.exerciseTemplateId);
-            const isDragging = dragIdx === idx;
-            const isDropTarget = overIdx === idx && dragIdx !== null && dragIdx !== idx;
-            const dndProps = {
-              draggable: true,
-              onDragStart: (e: React.DragEvent) => {
-                setDragIdx(idx);
-                e.dataTransfer.effectAllowed = 'move';
-                e.dataTransfer.setData('text/plain', String(idx));
-              },
-              onDragOver: (e: React.DragEvent) => {
-                e.preventDefault();
-                e.dataTransfer.dropEffect = 'move';
-                if (overIdx !== idx) setOverIdx(idx);
-              },
-              onDrop: (e: React.DragEvent) => {
-                e.preventDefault();
-                if (dragIdx !== null) moveExercise(dragIdx, idx);
-                setDragIdx(null);
-                setOverIdx(null);
-              },
-              onDragEnd: () => {
-                setDragIdx(null);
-                setOverIdx(null);
-              },
-            };
-            const cardBorder = isDropTarget
-              ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/45'
-              : 'border-[#2e2e2e]';
+            const isDragging = draggingId === ex.id;
+            const isCompact = reorderMode || draggingId !== null;
 
-            // Hevy-style compact 1-line view for fast reordering
-            if (reorderMode) {
+            // Hevy-style compact 1-line view (auto-activated while holding/dragging or in Reorder mode)
+            if (isCompact) {
               return (
                 <div
                   key={ex.id}
-                  {...dndProps}
-                  className={`rounded-lg bg-[#1c1c1c] border ${cardBorder} ${
-                    isDragging ? 'opacity-50' : ''
-                  } px-3 py-2.5 flex items-center justify-between gap-3 cursor-grab active:cursor-grabbing transition-colors`}
+                  data-ex-id={ex.id}
+                  className={`rounded-lg bg-[#1c1c1c] border ${
+                    isDragging ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/50 bg-[#232323]' : 'border-[#2e2e2e]'
+                  } px-3 py-2.5 flex items-center justify-between gap-3 select-none transition-colors`}
                 >
-                  <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <GripVertical className="w-4 h-4 text-[#606060] shrink-0" />
+                  <div
+                    onPointerDown={(e) => {
+                      e.preventDefault();
+                      setDraggingId(ex.id);
+                    }}
+                    className="flex items-center gap-3 min-w-0 flex-1 touch-none cursor-grab active:cursor-grabbing"
+                  >
+                    <GripVertical className={`w-4 h-4 shrink-0 ${isDragging ? 'text-[#3ecf8e]' : 'text-[#606060]'}`} />
                     <ExerciseMedia images={tmpl?.images} name={tmpl?.name || ex.exerciseTemplateId} size="thumb" />
                     <div className="min-w-0 flex-1">
                       <div className="text-sm font-semibold text-[#3ecf8e] truncate">
@@ -304,17 +311,22 @@ export const RoutineEditorModal: React.FC<Props> = ({
               return (
                 <div
                   key={ex.id}
-                  {...dndProps}
-                  className={`rounded-lg bg-[#1c1c1c] border ${cardBorder} ${isDragging ? 'opacity-50' : ''} p-4 space-y-3 transition-colors`}
+                  data-ex-id={ex.id}
+                  className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0">
-                      <span
-                        title="Drag to reorder"
-                        className="mt-0.5 text-[#606060] hover:text-[#ededed] cursor-grab active:cursor-grabbing shrink-0"
+                      <button
+                        type="button"
+                        onPointerDown={(e) => {
+                          e.preventDefault();
+                          setDraggingId(ex.id);
+                        }}
+                        title="Hold & drag to reorder"
+                        className="mt-0.5 p-0.5 text-[#606060] hover:text-[#ededed] touch-none cursor-grab active:cursor-grabbing shrink-0"
                       >
                         <GripVertical className="w-4 h-4" />
-                      </span>
+                      </button>
                       <div className="min-w-0">
                         <div className="text-sm font-semibold text-[#3ecf8e] flex items-center gap-2">
                           <span className="text-[11px] font-mono text-[#707070]">{idx + 1}.</span>
@@ -412,17 +424,22 @@ export const RoutineEditorModal: React.FC<Props> = ({
             return (
               <div
                 key={ex.id}
-                {...dndProps}
-                className={`rounded-lg bg-[#1c1c1c] border ${cardBorder} ${isDragging ? 'opacity-50' : ''} p-4 space-y-3 transition-colors`}
+                data-ex-id={ex.id}
+                className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3 transition-colors"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0">
-                    <span
-                      title="Drag to reorder"
-                      className="mt-0.5 text-[#606060] hover:text-[#ededed] cursor-grab active:cursor-grabbing shrink-0"
+                    <button
+                      type="button"
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        setDraggingId(ex.id);
+                      }}
+                      title="Hold & drag to reorder"
+                      className="mt-0.5 p-0.5 text-[#606060] hover:text-[#ededed] touch-none cursor-grab active:cursor-grabbing shrink-0"
                     >
                       <GripVertical className="w-4 h-4" />
-                    </span>
+                    </button>
                     <div className="min-w-0">
                       <div className="text-sm font-bold text-[#3ecf8e] flex items-center gap-1.5">
                         <span className="text-[11px] font-mono text-[#707070]">{idx + 1}.</span>
