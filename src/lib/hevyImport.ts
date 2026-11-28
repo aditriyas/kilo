@@ -129,11 +129,26 @@ export function importHevyCSV(
         return ex.id;
       }
     }
+    // Smart muscle group inference for custom Hevy exercises
+    const low = exTitle.toLowerCase();
+    let guessedMuscle: ExerciseTemplate['muscleGroup'] = 'Full Body';
+    if (/bench|chest|pec|fly|push up|pushup/.test(low)) guessedMuscle = 'Chest';
+    else if (/row|pulldown|pull up|pullup|lat|deadlift|shrug|back/.test(low)) guessedMuscle = 'Back';
+    else if (/shoulder|lateral|delt|overhead|arnold|military|face pull/.test(low)) guessedMuscle = 'Shoulders';
+    else if (/bicep|curl|hammer|preacher/.test(low)) guessedMuscle = 'Biceps';
+    else if (/tricep|pushdown|skullcrusher|dip|extension.*cable/.test(low)) guessedMuscle = 'Triceps';
+    else if (/squat|leg press|leg extension|lunge|quad/.test(low)) guessedMuscle = 'Quadriceps';
+    else if (/rdl|romanian|leg curl|hamstring/.test(low)) guessedMuscle = 'Hamstrings';
+    else if (/hip thrust|glute|abduction/.test(low)) guessedMuscle = 'Glutes';
+    else if (/calf|calves/.test(low)) guessedMuscle = 'Calves';
+    else if (/crunch|plank|ab |abs|core|leg raise/.test(low)) guessedMuscle = 'Core';
+    else if (/run|treadmill|bike|cardio|walk/.test(low)) guessedMuscle = 'Cardio';
+
     // Create custom exercise so nothing is lost
     const created: ExerciseTemplate = {
       id: uid('ex-hevy'),
       name: exTitle.trim(),
-      muscleGroup: 'Full Body',
+      muscleGroup: guessedMuscle,
       equipment: 'Other',
       isCustom: true,
     };

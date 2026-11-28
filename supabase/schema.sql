@@ -79,6 +79,17 @@ alter table public.workouts enable row level security;
 alter table public.custom_exercises enable row level security;
 alter table public.body_measurements enable row level security;
 
+-- Grant table permissions to authenticated role (required alongside RLS in newer Supabase)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on
+  public.user_profiles,
+  public.routine_folders,
+  public.routines,
+  public.workouts,
+  public.custom_exercises,
+  public.body_measurements
+to authenticated;
+
 create policy "Users manage own profile" on public.user_profiles
   for all using (auth.uid() = id) with check (auth.uid() = id);
 
