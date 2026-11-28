@@ -15,6 +15,7 @@ import {
   saveLocalState,
   scopeIdForUser,
   uid,
+  wipeCloudWorkoutsAndRoutines,
 } from './lib/store';
 import { supabase } from './lib/supabase';
 import { RoutinesTab } from './components/RoutinesTab';
@@ -349,6 +350,39 @@ export default function App() {
     setSyncError(res.ok ? '' : res.error || 'Sync failed');
   };
 
+  const handleResetRoutinesAndHistory = async (): Promise<{ ok: boolean; error?: string }> => {
+    if (syncTimer.current) window.clearTimeout(syncTimer.current);
+    hydratingRef.current = true;
+    try {
+      if (user && supabase) {
+        setSyncStatus('syncing');
+        const res = await wipeCloudWorkoutsAndRoutines(user.id);
+        if (!res.ok) {
+          setSyncStatus('error');
+          setSyncError(res.error || 'Reset failed');
+          return res;
+        }
+      }
+      setState((prev) => {
+        const cleaned: AppState = {
+          ...prev,
+          folders: [],
+          routines: [],
+          workouts: [],
+          customExercises: [],
+          activeWorkout: null,
+        };
+        saveLocalState(cleaned);
+        return cleaned;
+      });
+      setSyncStatus(user ? 'synced' : 'idle');
+      setSyncError('');
+      return { ok: true };
+    } finally {
+      hydratingRef.current = false;
+    }
+  };
+
   const startEmptyWorkout = () => {
     const active: ActiveWorkout = {
       id: uid('workout'),
@@ -643,6 +677,7 @@ export default function App() {
               onGoogleLogin={handleGoogleLogin}
               onLogout={handleLogout}
               onSyncNow={handleSyncNow}
+              onResetRoutinesAndHistory={handleResetRoutinesAndHistory}
               onUpdatePrefs={(preferences) => setState((prev) => ({ ...prev, preferences }))}
               onAddMeasurement={(m) => setState((prev) => ({ ...prev, measurements: [m, ...prev.measurements] }))}
               onImportState={(next) => setState(next)}

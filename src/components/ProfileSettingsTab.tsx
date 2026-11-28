@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Cloud, CloudOff, Download, LogOut, RefreshCw, Scale, Upload, CheckCircle2, FileSpreadsheet,
+  Cloud, CloudOff, Download, LogOut, RefreshCw, Scale, Upload, CheckCircle2, FileSpreadsheet, Trash2, AlertTriangle,
 } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import type { AppState, BodyMeasurement, ExerciseTemplate, UserPreferences } from '../types';
@@ -25,6 +25,7 @@ interface Props {
   onGoogleLogin: () => void;
   onLogout: () => void;
   onSyncNow: () => void;
+  onResetRoutinesAndHistory: () => Promise<{ ok: boolean; error?: string }>;
   onUpdatePrefs: (prefs: UserPreferences) => void;
   onAddMeasurement: (m: BodyMeasurement) => void;
   onImportState: (next: AppState) => void;
@@ -41,6 +42,7 @@ export const ProfileSettingsTab: React.FC<Props> = ({
   onGoogleLogin,
   onLogout,
   onSyncNow,
+  onResetRoutinesAndHistory,
   onUpdatePrefs,
   onAddMeasurement,
   onImportState,
@@ -51,6 +53,9 @@ export const ProfileSettingsTab: React.FC<Props> = ({
   const [importMsg, setImportMsg] = useState('');
   const [hevyAutoRoutines, setHevyAutoRoutines] = useState(true);
   const [hevyStatus, setHevyStatus] = useState<{ ok: boolean; msg: string } | null>(null);
+  const [confirmWipe, setConfirmWipe] = useState(false);
+  const [wiping, setWiping] = useState(false);
+  const [wipeMsg, setWipeMsg] = useState<{ ok: boolean; msg: string } | null>(null);
 
   const weightChartData = useMemo(
     () =>
@@ -372,6 +377,73 @@ export const ProfileSettingsTab: React.FC<Props> = ({
         {importMsg && (
           <div className="text-xs text-emerald-400 flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4" /> {importMsg}
+          </div>
+        )}
+      </div>
+
+      {/* Danger Zone: Cleanse Routines & History for Fresh Re-Import */}
+      <div className="rounded-lg bg-[#1c1c1c] border border-red-500/25 p-5 space-y-3">
+        <div className="flex items-start gap-2.5">
+          <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+          <div>
+            <div className="text-sm font-bold text-red-400">Reset Routines & History</div>
+            <p className="text-xs text-[#8f8f8f] mt-0.5 leading-relaxed">
+              Permanently delete all routines, folders, custom exercises, and workout history from this device and Supabase cloud. Ideal before doing a clean Hevy CSV re-import. (Body measurements & preferences are kept.)
+            </p>
+          </div>
+        </div>
+
+        {!confirmWipe ? (
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmWipe(true);
+              setWipeMsg(null);
+            }}
+            className="h-9 px-3.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-xs font-semibold text-red-400 flex items-center gap-1.5 transition-colors"
+          >
+            <Trash2 className="w-3.5 h-3.5" /> Clear All Routines & History
+          </button>
+        ) : (
+          <div className="p-3 rounded-md bg-red-500/10 border border-red-500/30 space-y-2.5">
+            <div className="text-xs text-red-300 font-medium">
+              Are you sure? This will wipe {state.workouts.length} workout(s) and {state.routines.length} routine(s) locally & in cloud.
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={wiping}
+                onClick={async () => {
+                  setWiping(true);
+                  const res = await onResetRoutinesAndHistory();
+                  setWiping(false);
+                  setConfirmWipe(false);
+                  setWipeMsg(
+                    res.ok
+                      ? { ok: true, msg: 'All routines, folders & workout history cleared! Ready for fresh import.' }
+                      : { ok: false, msg: res.error || 'Failed to clear cloud data.' }
+                  );
+                }}
+                className="h-9 px-3.5 rounded-md bg-red-600 hover:bg-red-500 disabled:opacity-50 text-xs font-bold text-white flex items-center gap-1.5"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> {wiping ? 'Clearing...' : 'Yes, Wipe Everything'}
+              </button>
+              <button
+                type="button"
+                disabled={wiping}
+                onClick={() => setConfirmWipe(false)}
+                className="h-9 px-3.5 rounded-md bg-[#232323] hover:bg-[#2a2a2a] border border-[#363636] text-xs font-medium text-[#b4b4b4]"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
+
+        {wipeMsg && (
+          <div className={`text-xs font-semibold flex items-center gap-1.5 ${wipeMsg.ok ? 'text-emerald-400' : 'text-red-400'}`}>
+            {wipeMsg.ok && <CheckCircle2 className="w-4 h-4 shrink-0" />}
+            <span>{wipeMsg.msg}</span>
           </div>
         )}
       </div>

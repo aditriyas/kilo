@@ -383,6 +383,25 @@ export async function deleteCloudRow(
   }
 }
 
+export async function wipeCloudWorkoutsAndRoutines(
+  userId: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) return { ok: true };
+  try {
+    const [wRes, rRes, fRes, cRes] = await Promise.all([
+      supabase.from('workouts').delete().eq('user_id', userId),
+      supabase.from('routines').delete().eq('user_id', userId),
+      supabase.from('routine_folders').delete().eq('user_id', userId),
+      supabase.from('custom_exercises').delete().eq('user_id', userId),
+    ]);
+    const err = wRes.error || rRes.error || fRes.error || cRes.error;
+    if (err) return { ok: false, error: err.message };
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : 'Failed to wipe cloud data' };
+  }
+}
+
 export async function pushCloudState(
   userId: string,
   state: AppState,
