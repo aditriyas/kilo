@@ -2,6 +2,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dumbbell, History, BookOpen, User, Play } from 'lucide-react';
 import type { ActiveWorkout, AppState, CompletedWorkout, ExerciseTemplate, Routine } from './types';
 import {
+  dedupeById,
+  dedupeWorkouts,
   deleteCloudRow,
   getAllExercises,
   getPreviousPerformance,
@@ -9,6 +11,7 @@ import {
   pullCloudState,
   pushCloudState,
   saveLocalState,
+  scopeIdForUser,
   uid,
 } from './lib/store';
 import { supabase } from './lib/supabase';
@@ -120,23 +123,63 @@ export default function App() {
       setUser(u);
       setSyncStatus('syncing');
       const cloud = await pullCloudState(u.id);
-      const local = loadLocalState();
+      const rawLocal = loadLocalState();
+      // Normalize local seed/Hevy IDs to user-scoped IDs so they match cloud IDs cleanly
+      const sc = (id: string) => scopeIdForUser(u.id, id);
+      const localFolders = dedupeById(rawLocal.folders.map((f) => ({ ...f, id: sc(f.id) })));
+      const localRoutines = dedupeById(
+        rawLocal.routines.map((r) => ({
+          ...r,
+          id: sc(r.id),
+          folderId: r.folderId ? sc(r.folderId) : null,
+        }))
+      );
+      const localWorkouts = rawLocal.workouts.map((w) => ({
+        ...w,
+        id: sc(w.id),
+        routineId: w.routineId ? sc(w.routineId) : null,
+      }));
+      const local: AppState = {
+        ...rawLocal,
+        folders: localFolders,
+        routines: localRoutines,
+        workouts: dedupeWorkouts(localWorkouts).unique,
+      };
+
       if (cloud) {
+        const mergedFolders = dedupeById(
+          cloud.folders && cloud.folders.length > 0 ? mergeById(cloud.folders, local.folders) : local.folders
+        );
+        const mergedRoutines = dedupeById(
+          cloud.routines && cloud.routines.length > 0 ? mergeById(cloud.routines, local.routines) : local.routines
+        );
+        const cloudWorkoutIds = new Set((cloud.workouts || []).map((w) => w.id));
+        const { unique: dedupedWorkouts, removedIds } = dedupeWorkouts(
+          mergeById(cloud.workouts || [], local.workouts).sort(
+            (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+          )
+        );
+
+        // Clean up any duplicate workout rows that may exist in Supabase
+        for (const dupId of removedIds) {
+          if (cloudWorkoutIds.has(dupId)) {
+            deleteCloudRow('workouts', dupId);
+          }
+        }
+
         const merged: AppState = {
           ...local,
-          folders: cloud.folders && cloud.folders.length > 0 ? mergeById(cloud.folders, local.folders) : local.folders,
-          routines: cloud.routines && cloud.routines.length > 0 ? mergeById(cloud.routines, local.routines) : local.routines,
-          workouts: mergeById(cloud.workouts || [], local.workouts).sort(
-            (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
-          ),
-          customExercises: mergeById(cloud.customExercises || [], local.customExercises),
-          measurements: mergeById(cloud.measurements || [], local.measurements),
+          folders: mergedFolders,
+          routines: mergedRoutines,
+          workouts: dedupedWorkouts,
+          customExercises: dedupeById(mergeById(cloud.customExercises || [], local.customExercises)),
+          measurements: dedupeById(mergeById(cloud.measurements || [], local.measurements)),
           preferences: cloud.preferences ?? local.preferences,
         };
         setState(merged);
         saveLocalState(merged);
         // Push back if local had workouts/items not yet in cloud
-        if (merged.workouts.length > (cloud.workouts?.length || 0)) {
+        if (merged.workouts.length > (cloud.workouts?.length || 0) - removedIds.length) {
           const res = await pushCloudState(u.id, merged, u.email, u.fullName, u.avatarUrl);
           setSyncStatus(res.ok ? 'synced' : 'error');
           setSyncError(res.ok ? '' : res.error || 'Sync failed');
@@ -145,6 +188,8 @@ export default function App() {
           setSyncError('');
         }
       } else {
+        setState(local);
+        saveLocalState(local);
         const res = await pushCloudState(u.id, local, u.email, u.fullName, u.avatarUrl);
         setSyncStatus(res.ok ? 'synced' : 'error');
         setSyncError(res.ok ? '' : res.error || 'Sync failed');
@@ -367,7 +412,7 @@ export default function App() {
                 }))
               }
               onDeleteRoutine={(id) => {
-                if (user) deleteCloudRow('routines', id);
+                if (user) deleteCloudRow('routines', scopeIdForUser(user.id, id));
                 setState((prev) => ({ ...prev, routines: prev.routines.filter((r) => r.id !== id) }));
               }}
               onCreateFolder={(name) =>
@@ -377,7 +422,7 @@ export default function App() {
                 }))
               }
               onDeleteFolder={(id) => {
-                if (user) deleteCloudRow('routine_folders', id);
+                if (user) deleteCloudRow('routine_folders', scopeIdForUser(user.id, id));
                 setState((prev) => ({
                   ...prev,
                   folders: prev.folders.filter((f) => f.id !== id),
@@ -393,7 +438,7 @@ export default function App() {
               allExercises={allExercises}
               weightUnit={state.preferences.weightUnit}
               onDeleteWorkout={(id) => {
-                if (user) deleteCloudRow('workouts', id);
+                if (user) deleteCloudRow('workouts', scopeIdForUser(user.id, id));
                 setState((prev) => ({ ...prev, workouts: prev.workouts.filter((w) => w.id !== id) }));
               }}
             />
@@ -424,16 +469,20 @@ export default function App() {
               onImportState={(next) => setState(next)}
               onImportHevyResult={(res) => {
                 setState((prev) => {
-                  const seenIds = new Set(res.workouts.map((w) => w.id));
-                  const dedupedPrev = prev.workouts.filter((w) => !seenIds.has(w.id));
+                  const importedWorkouts = user
+                    ? res.workouts.map((w) => ({ ...w, id: scopeIdForUser(user.id, w.id) }))
+                    : res.workouts;
+                  const { unique: mergedWorkouts } = dedupeWorkouts(
+                    [...importedWorkouts, ...prev.workouts].sort(
+                      (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+                    )
+                  );
                   const next: AppState = {
                     ...prev,
-                    workouts: [...res.workouts, ...dedupedPrev].sort(
-                      (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
-                    ),
-                    customExercises: [...res.newCustomExercises, ...prev.customExercises],
-                    folders: res.generatedFolder ? [res.generatedFolder, ...prev.folders] : prev.folders,
-                    routines: [...res.generatedRoutines, ...prev.routines],
+                    workouts: mergedWorkouts,
+                    customExercises: dedupeById([...res.newCustomExercises, ...prev.customExercises]),
+                    folders: dedupeById(res.generatedFolder ? [res.generatedFolder, ...prev.folders] : prev.folders),
+                    routines: dedupeById([...res.generatedRoutines, ...prev.routines]),
                   };
                   saveLocalState(next);
                   if (user && supabase) {
