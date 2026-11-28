@@ -162,9 +162,10 @@ export default function App() {
 
   // Persist to localStorage + debounced cloud sync if signed in
   useEffect(() => {
-    if (supabase && !user && !guestMode) return;
+    if (hydratingRef.current) return;
+    if (supabase && (!authReady || (!user && !guestMode))) return;
     saveLocalState(state);
-    if (user && supabase && !hydratingRef.current) {
+    if (user && supabase) {
       if (syncTimer.current) window.clearTimeout(syncTimer.current);
       syncTimer.current = window.setTimeout(async () => {
         setSyncStatus('syncing');
@@ -173,7 +174,18 @@ export default function App() {
         setSyncError(res.ok ? '' : res.error || 'Sync failed');
       }, 600);
     }
-  }, [state, user, guestMode]);
+  }, [state, user, guestMode, authReady]);
+
+  // Warn before accidentally closing/refreshing tab during an active workout/yoga session
+  useEffect(() => {
+    if (!state.activeWorkout) return;
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', onBeforeUnload);
+    return () => window.removeEventListener('beforeunload', onBeforeUnload);
+  }, [state.activeWorkout]);
 
   // Listen for Supabase Auth session (Google & Email/Password)
   useEffect(() => {

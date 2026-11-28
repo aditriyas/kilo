@@ -79,16 +79,40 @@ export const ActiveYogaView: React.FC<Props> = ({
     return list;
   }, [workout.exercises, exMap]);
 
-  const [stepIdx, setStepIdx] = useState(0);
-  const [remainingSec, setRemainingSec] = useState(() => steps[0]?.durationSec || 45);
+  const progressKey = `kilo_yoga_progress_${workout.id}`;
+  const savedProgress = useMemo(() => {
+    try {
+      const raw = sessionStorage.getItem(progressKey);
+      if (!raw) return null;
+      return JSON.parse(raw) as { stepIdx?: number; completedKeys?: string[] };
+    } catch {
+      return null;
+    }
+  }, [progressKey]);
+
+  const [stepIdx, setStepIdx] = useState(() =>
+    savedProgress?.stepIdx !== undefined && savedProgress.stepIdx < steps.length ? savedProgress.stepIdx : 0
+  );
+  const [remainingSec, setRemainingSec] = useState(() => steps[stepIdx]?.durationSec || 45);
   const [isPlaying, setIsPlaying] = useState(true);
   const [soundOn, setSoundOn] = useState(true);
-  const [completedKeys, setCompletedKeys] = useState<Set<string>>(() => new Set());
+  const [completedKeys, setCompletedKeys] = useState<Set<string>>(
+    () => new Set(savedProgress?.completedKeys || [])
+  );
   const [elapsedSec, setElapsedSec] = useState(0);
   const [showFinish, setShowFinish] = useState(false);
   const [notes, setNotes] = useState(workout.notes || '');
   const soundRef = useRef(soundOn);
   soundRef.current = soundOn;
+
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(
+        progressKey,
+        JSON.stringify({ stepIdx, completedKeys: Array.from(completedKeys) })
+      );
+    } catch {}
+  }, [progressKey, stepIdx, completedKeys]);
 
   const currentStep = steps[stepIdx] || null;
   const nextStep = steps[stepIdx + 1] || null;
