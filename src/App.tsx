@@ -688,7 +688,28 @@ export default function App() {
                 tab === item.id ? 'text-[#3ecf8e]' : 'text-[#707070]'
               }`}
             >
-              {item.icon}
+              {item.id === 'profile' && user ? (
+                user.avatarUrl ? (
+                  <img
+                    src={user.avatarUrl}
+                    alt={user.fullName || 'Profile'}
+                    referrerPolicy="no-referrer"
+                    className={`w-5 h-5 rounded-full object-cover border ${
+                      tab === 'profile' ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/50' : 'border-[#3e3e3e]'
+                    }`}
+                  />
+                ) : (
+                  <div
+                    className={`w-5 h-5 rounded-full bg-[#006239] text-[#3ecf8e] text-[10px] font-semibold flex items-center justify-center border ${
+                      tab === 'profile' ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/50' : 'border-[#3ecf8e]/40'
+                    }`}
+                  >
+                    {(user.fullName || user.email || 'U').charAt(0).toUpperCase()}
+                  </div>
+                )
+              ) : (
+                item.icon
+              )}
               <span>{item.label}</span>
             </button>
           ))}
