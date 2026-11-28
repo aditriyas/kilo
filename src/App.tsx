@@ -41,6 +41,7 @@ export default function App() {
   const [user, setUser] = useState<CloudUser | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
   const syncTimer = useRef<number | null>(null);
+  const hydratingRef = useRef(false);
 
   // Lazy-load 873 seeded exercises with start/end demo images & instructions
   useEffect(() => {
@@ -77,19 +78,29 @@ export default function App() {
   // Persist to localStorage + debounced cloud sync if signed in
   useEffect(() => {
     saveLocalState(state);
-    if (user && supabase) {
+    if (user && supabase && !hydratingRef.current) {
       if (syncTimer.current) window.clearTimeout(syncTimer.current);
       syncTimer.current = window.setTimeout(async () => {
         setSyncStatus('syncing');
-        const ok = await pushCloudState(user.id, state, user.email, user.fullName, user.avatarUrl);
-        setSyncStatus(ok ? 'synced' : 'error');
-      }, 1200);
+        const res = await pushCloudState(user.id, state, user.email, user.fullName, user.avatarUrl);
+        setSyncStatus(res.ok ? 'synced' : 'error');
+      }, 600);
     }
   }, [state, user]);
 
-  // Listen for Supabase Google OAuth session
+  // Listen for Supabase Auth session (Google & Email/Password)
   useEffect(() => {
     if (!supabase) return;
+    // Clean up empty OAuth trailing hash (#)
+    if (window.location.hash === '#') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+
+    const mergeById = <T extends { id: string }>(primary: T[], secondary: T[]): T[] => {
+      const seen = new Set(primary.map((x) => x.id));
+      return [...primary, ...secondary.filter((x) => !seen.has(x.id))];
+    };
+
     const handleSession = async (session: { user: { id: string; email?: string; user_metadata?: Record<string, string> } } | null) => {
       if (!session?.user) {
         setUser(null);
@@ -102,23 +113,37 @@ export default function App() {
         fullName: session.user.user_metadata?.full_name || session.user.user_metadata?.name,
         avatarUrl: session.user.user_metadata?.avatar_url,
       };
+      hydratingRef.current = true;
       setUser(u);
       setSyncStatus('syncing');
       const cloud = await pullCloudState(u.id);
+      const local = loadLocalState();
       if (cloud) {
-        setState((prev) => ({
-          ...prev,
-          folders: cloud.folders ?? prev.folders,
-          routines: cloud.routines ?? prev.routines,
-          workouts: cloud.workouts ?? prev.workouts,
-          customExercises: cloud.customExercises ?? prev.customExercises,
-          measurements: cloud.measurements ?? prev.measurements,
-          preferences: cloud.preferences ?? prev.preferences,
-        }));
+        const merged: AppState = {
+          ...local,
+          folders: cloud.folders && cloud.folders.length > 0 ? mergeById(cloud.folders, local.folders) : local.folders,
+          routines: cloud.routines && cloud.routines.length > 0 ? mergeById(cloud.routines, local.routines) : local.routines,
+          workouts: mergeById(cloud.workouts || [], local.workouts).sort(
+            (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+          ),
+          customExercises: mergeById(cloud.customExercises || [], local.customExercises),
+          measurements: mergeById(cloud.measurements || [], local.measurements),
+          preferences: cloud.preferences ?? local.preferences,
+        };
+        setState(merged);
+        saveLocalState(merged);
+        // Push back if local had workouts/items not yet in cloud
+        if (merged.workouts.length > (cloud.workouts?.length || 0)) {
+          const res = await pushCloudState(u.id, merged, u.email, u.fullName, u.avatarUrl);
+          setSyncStatus(res.ok ? 'synced' : 'error');
+        } else {
+          setSyncStatus('synced');
+        }
       } else {
-        await pushCloudState(u.id, loadLocalState(), u.email, u.fullName, u.avatarUrl);
+        const res = await pushCloudState(u.id, local, u.email, u.fullName, u.avatarUrl);
+        setSyncStatus(res.ok ? 'synced' : 'error');
       }
-      setSyncStatus('synced');
+      hydratingRef.current = false;
     };
 
     supabase.auth.getSession().then(({ data }) => handleSession(data.session as never));
@@ -143,8 +168,8 @@ export default function App() {
   const handleSyncNow = async () => {
     if (!user) return;
     setSyncStatus('syncing');
-    const ok = await pushCloudState(user.id, state, user.email, user.fullName, user.avatarUrl);
-    setSyncStatus(ok ? 'synced' : 'error');
+    const res = await pushCloudState(user.id, state, user.email, user.fullName, user.avatarUrl);
+    setSyncStatus(res.ok ? 'synced' : 'error');
   };
 
   const startEmptyWorkout = () => {
@@ -376,17 +401,27 @@ export default function App() {
               onUpdatePrefs={(preferences) => setState((prev) => ({ ...prev, preferences }))}
               onAddMeasurement={(m) => setState((prev) => ({ ...prev, measurements: [m, ...prev.measurements] }))}
               onImportState={(next) => setState(next)}
-              onImportHevyResult={(res) =>
-                setState((prev) => ({
-                  ...prev,
-                  workouts: [...res.workouts, ...prev.workouts].sort(
-                    (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
-                  ),
-                  customExercises: [...res.newCustomExercises, ...prev.customExercises],
-                  folders: res.generatedFolder ? [res.generatedFolder, ...prev.folders] : prev.folders,
-                  routines: [...res.generatedRoutines, ...prev.routines],
-                }))
-              }
+              onImportHevyResult={(res) => {
+                setState((prev) => {
+                  const next: AppState = {
+                    ...prev,
+                    workouts: [...res.workouts, ...prev.workouts].sort(
+                      (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+                    ),
+                    customExercises: [...res.newCustomExercises, ...prev.customExercises],
+                    folders: res.generatedFolder ? [res.generatedFolder, ...prev.folders] : prev.folders,
+                    routines: [...res.generatedRoutines, ...prev.routines],
+                  };
+                  saveLocalState(next);
+                  if (user && supabase) {
+                    setSyncStatus('syncing');
+                    pushCloudState(user.id, next, user.email, user.fullName, user.avatarUrl).then((r) =>
+                      setSyncStatus(r.ok ? 'synced' : 'error')
+                    );
+                  }
+                  return next;
+                });
+              }}
             />
           )}
         </div>

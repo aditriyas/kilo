@@ -283,10 +283,16 @@ export async function pullCloudState(userId: string): Promise<Partial<AppState> 
   }
 }
 
-export async function pushCloudState(userId: string, state: AppState, email?: string, fullName?: string, avatarUrl?: string): Promise<boolean> {
-  if (!supabase) return false;
+export async function pushCloudState(
+  userId: string,
+  state: AppState,
+  email?: string,
+  fullName?: string,
+  avatarUrl?: string
+): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) return { ok: false, error: 'Supabase not configured' };
   try {
-    await supabase.from('user_profiles').upsert({
+    const pRes = await supabase.from('user_profiles').upsert({
       id: userId,
       email: email || null,
       full_name: fullName || null,
@@ -295,57 +301,69 @@ export async function pushCloudState(userId: string, state: AppState, email?: st
       default_rest_sec: state.preferences.defaultRestSec,
       updated_at: new Date().toISOString(),
     });
+    if (pRes.error) return { ok: false, error: `Profile: ${pRes.error.message}` };
 
     if (state.folders.length > 0) {
-      await supabase.from('routine_folders').upsert(
+      const fRes = await supabase.from('routine_folders').upsert(
         state.folders.map((f) => ({ id: f.id, user_id: userId, name: f.name, sort_order: f.sortOrder }))
       );
+      if (fRes.error) return { ok: false, error: `Folders: ${fRes.error.message}` };
     }
+
     if (state.routines.length > 0) {
-      await supabase.from('routines').upsert(
-        state.routines.map((r) => ({
-          id: r.id,
-          user_id: userId,
-          folder_id: r.folderId,
-          title: r.title,
-          notes: r.notes,
-          exercises: r.exercises,
-          updated_at: r.updatedAt,
-        }))
-      );
+      const rRows = state.routines.map((r) => ({
+        id: r.id,
+        user_id: userId,
+        folder_id: r.folderId && state.folders.some((f) => f.id === r.folderId) ? r.folderId : null,
+        title: r.title,
+        notes: r.notes || '',
+        exercises: r.exercises,
+        updated_at: r.updatedAt,
+      }));
+      for (let i = 0; i < rRows.length; i += 40) {
+        const rRes = await supabase.from('routines').upsert(rRows.slice(i, i + 40));
+        if (rRes.error) return { ok: false, error: `Routines: ${rRes.error.message}` };
+      }
     }
+
     if (state.workouts.length > 0) {
-      await supabase.from('workouts').upsert(
-        state.workouts.map((w) => ({
-          id: w.id,
-          user_id: userId,
-          routine_id: w.routineId,
-          title: w.title,
-          notes: w.notes,
-          started_at: w.startedAt,
-          ended_at: w.endedAt,
-          duration_sec: w.durationSec,
-          total_volume: w.totalVolume,
-          total_sets: w.totalSets,
-          exercises: w.exercises,
-          prs: w.prs,
-        }))
-      );
+      const wRows = state.workouts.map((w) => ({
+        id: w.id,
+        user_id: userId,
+        routine_id: w.routineId,
+        title: w.title,
+        notes: w.notes || '',
+        started_at: w.startedAt,
+        ended_at: w.endedAt,
+        duration_sec: Math.round(w.durationSec || 0),
+        total_volume: Math.round(w.totalVolume || 0),
+        total_sets: Math.round(w.totalSets || 0),
+        exercises: w.exercises,
+        prs: w.prs || [],
+      }));
+      for (let i = 0; i < wRows.length; i += 40) {
+        const wRes = await supabase.from('workouts').upsert(wRows.slice(i, i + 40));
+        if (wRes.error) return { ok: false, error: `Workouts: ${wRes.error.message}` };
+      }
     }
+
     if (state.customExercises.length > 0) {
-      await supabase.from('custom_exercises').upsert(
-        state.customExercises.map((e) => ({
-          id: e.id,
-          user_id: userId,
-          name: e.name,
-          muscle_group: e.muscleGroup,
-          equipment: e.equipment,
-          notes: e.notes || '',
-        }))
-      );
+      const cRows = state.customExercises.map((e) => ({
+        id: e.id,
+        user_id: userId,
+        name: e.name,
+        muscle_group: e.muscleGroup,
+        equipment: e.equipment,
+        notes: e.notes || '',
+      }));
+      for (let i = 0; i < cRows.length; i += 50) {
+        const cRes = await supabase.from('custom_exercises').upsert(cRows.slice(i, i + 50));
+        if (cRes.error) return { ok: false, error: `Exercises: ${cRes.error.message}` };
+      }
     }
+
     if (state.measurements.length > 0) {
-      await supabase.from('body_measurements').upsert(
+      const mRes = await supabase.from('body_measurements').upsert(
         state.measurements.map((m) => ({
           id: m.id,
           user_id: userId,
@@ -355,10 +373,12 @@ export async function pushCloudState(userId: string, state: AppState, email?: st
           notes: m.notes || '',
         }))
       );
+      if (mRes.error) return { ok: false, error: `Measurements: ${mRes.error.message}` };
     }
-    return true;
-  } catch {
-    return false;
+
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Cloud sync failed' };
   }
 }
 
