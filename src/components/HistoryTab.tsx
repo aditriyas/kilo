@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Calendar, Clock, Dumbbell, Flame, Trash2, Trophy, TrendingUp, Activity,
-  ChevronDown, ChevronUp, Search, Award,
+  Calendar, Dumbbell, Flame, Trash2, Trophy, TrendingUp, Activity,
+  ChevronRight, ChevronLeft, ArrowLeft, Search, Award,
 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -41,7 +41,9 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
   const [chartGroup, setChartGroup] = useState<ChartGroup>('session');
   const [timeRange, setTimeRange] = useState<TimeRange>('3m');
   const [searchQuery, setSearchQuery] = useState('');
-  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [page, setPage] = useState(1);
+  const [selectedWorkoutId, setSelectedWorkoutId] = useState<string | null>(null);
+  const PAGE_SIZE = 5;
 
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e])), [allExercises]);
 
@@ -242,6 +244,18 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
     });
   }, [workouts, searchQuery, exMap]);
 
+  const selectedWorkout = useMemo(
+    () => (selectedWorkoutId ? workouts.find((w) => w.id === selectedWorkoutId) || null : null),
+    [selectedWorkoutId, workouts]
+  );
+
+  const totalPages = Math.max(1, Math.ceil(filteredWorkouts.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedWorkouts = useMemo(
+    () => filteredWorkouts.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE),
+    [filteredWorkouts, safePage]
+  );
+
   const maxMuscleSets = Math.max(10, ...muscleBreakdown.map((m) => m.sets));
   const totalVolumeAll = useMemo(() => workouts.reduce((a, b) => a + b.totalVolume, 0), [workouts]);
   const avgDurationMin = useMemo(
@@ -264,6 +278,187 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
     if (lvl === 3) return 'bg-[#26a641] border border-[#22c55e]';
     return 'bg-[#3ecf8e] border border-[#6ee7b7]';
   };
+
+  // Dedicated Full Workout Detail Page
+  if (selectedWorkout) {
+    const w = selectedWorkout;
+    const sessionMuscles = Array.from(
+      new Set(
+        w.exercises
+          .filter((e) => e.sets.some((s) => s.completed))
+          .map((e) => exMap.get(e.exerciseTemplateId)?.muscleGroup)
+          .filter(Boolean)
+      )
+    ) as string[];
+
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between pb-4 border-b border-[#2e2e2e]">
+          <button
+            onClick={() => setSelectedWorkoutId(null)}
+            className="h-8 px-2.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-medium text-[#ededed] flex items-center gap-1.5 transition-colors"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" /> Back to History
+          </button>
+          <button
+            onClick={() => {
+              onDeleteWorkout(w.id);
+              setSelectedWorkoutId(null);
+            }}
+            className="h-8 px-2.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-xs font-medium text-red-400 flex items-center gap-1.5 transition-colors"
+          >
+            <Trash2 className="w-3.5 h-3.5" /> Delete Session
+          </button>
+        </div>
+
+        <div>
+          <h1 className="text-xl font-semibold text-[#ededed] tracking-tight">{w.title}</h1>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#8f8f8f] mt-1.5 font-mono">
+            <span className="flex items-center gap-1">
+              <Calendar className="w-3.5 h-3.5 text-[#3ecf8e]" />
+              {new Date(w.startedAt).toLocaleDateString('en-US', {
+                weekday: 'long', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
+              })}
+            </span>
+          </div>
+          {sessionMuscles.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mt-3">
+              {sessionMuscles.map((m) => (
+                <span
+                  key={m}
+                  className="px-2 py-0.5 rounded bg-[#1c1c1c] border border-[#2e2e2e] text-[11px] font-medium text-[#b4b4b4]"
+                >
+                  {m}
+                </span>
+              ))}
+            </div>
+          )}
+          {w.notes && (
+            <p className="mt-3 p-3 rounded-md bg-[#1c1c1c] border border-[#2e2e2e] text-xs text-[#b4b4b4] italic">
+              "{w.notes}"
+            </p>
+          )}
+        </div>
+
+        {/* Session KPIs */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[#707070]">Duration</div>
+            <div className="text-lg font-semibold font-mono text-[#ededed] mt-1">{fmtMin(w.durationSec)}</div>
+          </div>
+          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[#707070]">Total Volume</div>
+            <div className="text-lg font-semibold font-mono text-[#3ecf8e] mt-1">
+              {Math.round(w.totalVolume).toLocaleString()} {weightUnit}
+            </div>
+          </div>
+          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[#707070]">Completed Sets</div>
+            <div className="text-lg font-semibold font-mono text-[#ededed] mt-1">{w.totalSets}</div>
+          </div>
+          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[#707070]">Records</div>
+            <div className="text-lg font-semibold font-mono text-amber-400 mt-1">{w.prs.length} PR</div>
+          </div>
+        </div>
+
+        {w.prs.length > 0 && (
+          <div className="rounded-lg bg-amber-500/10 border border-amber-500/25 p-4 space-y-1.5">
+            <div className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
+              <Trophy className="w-4 h-4" /> Personal Records Achieved
+            </div>
+            {w.prs.map((pr, idx) => (
+              <div key={idx} className="text-xs text-[#ededed] font-mono">
+                • {pr.exerciseName} — <span className="text-amber-300 font-semibold">{pr.value} {weightUnit}</span> ({pr.type.toUpperCase()})
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Full Exercise-by-Exercise Breakdown */}
+        <div className="space-y-3">
+          <div className="text-xs font-medium uppercase tracking-wider text-[#8f8f8f]">
+            Exercises ({w.exercises.filter((e) => e.sets.some((s) => s.completed)).length})
+          </div>
+          {w.exercises.map((ex) => {
+            const done = ex.sets.filter((s) => s.completed);
+            if (done.length === 0) return null;
+            const tmpl = exMap.get(ex.exerciseTemplateId);
+            const exVol = done.reduce(
+              (sum, s) => sum + (s.type === 'warmup' ? 0 : (Number(s.weight) || 0) * (Number(s.reps) || 0)),
+              0
+            );
+            let normalNum = 0;
+
+            return (
+              <div key={ex.id} className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] overflow-hidden">
+                <div className="px-4 py-3 border-b border-[#262626] flex items-center justify-between gap-2">
+                  <div>
+                    <div className="text-sm font-semibold text-[#3ecf8e]">{tmpl?.name || ex.exerciseTemplateId}</div>
+                    <div className="text-[11px] text-[#707070]">
+                      {tmpl?.muscleGroup || 'Exercise'} {tmpl?.equipment ? `· ${tmpl.equipment}` : ''}
+                    </div>
+                  </div>
+                  <div className="text-right font-mono">
+                    <div className="text-xs font-semibold text-[#ededed]">{Math.round(exVol).toLocaleString()} {weightUnit}</div>
+                    <div className="text-[10px] text-[#707070]">{done.length} sets</div>
+                  </div>
+                </div>
+
+                {ex.notes && (
+                  <div className="px-4 py-2 bg-[#171717] border-b border-[#262626] text-xs text-[#8f8f8f] italic">
+                    {ex.notes}
+                  </div>
+                )}
+
+                <div className="px-4 py-2.5">
+                  <div className="grid grid-cols-[44px_1fr_1fr_64px_84px] text-[10px] font-medium uppercase text-[#707070] pb-1.5 border-b border-[#262626]">
+                    <div>SET</div>
+                    <div>WEIGHT</div>
+                    <div>REPS</div>
+                    <div>RPE</div>
+                    <div className="text-right">EST 1RM</div>
+                  </div>
+                  <div className="divide-y divide-[#232323]">
+                    {done.map((s) => {
+                      if (s.type === 'normal') normalNum++;
+                      const orm = s.weight && s.reps ? calcEstimated1RM(Number(s.weight), Number(s.reps)) : 0;
+                      return (
+                        <div
+                          key={s.id}
+                          className="grid grid-cols-[44px_1fr_1fr_64px_84px] items-center py-2 text-xs font-mono"
+                        >
+                          <span
+                            className={
+                              s.type === 'warmup'
+                                ? 'text-amber-400 font-semibold'
+                                : s.type === 'failure'
+                                ? 'text-red-400 font-semibold'
+                                : s.type === 'dropset'
+                                ? 'text-purple-400 font-semibold'
+                                : 'text-[#8f8f8f]'
+                            }
+                          >
+                            {s.type === 'warmup' ? 'W' : s.type === 'failure' ? 'F' : s.type === 'dropset' ? 'D' : normalNum}
+                          </span>
+                          <span className="text-[#ededed] font-medium">
+                            {s.weight !== '' ? `${s.weight} ${weightUnit}` : '—'}
+                          </span>
+                          <span className="text-[#ededed]">{s.reps !== '' ? s.reps : '—'}</span>
+                          <span className="text-[#8f8f8f]">{s.rpe || '—'}</span>
+                          <span className="text-right text-[#3ecf8e]">{orm > 0 ? `${orm} ${weightUnit}` : '—'}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -522,7 +717,7 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
         </div>
       )}
 
-      {/* 5. Searchable & Expandable Past Workouts */}
+      {/* 5. Paginated Session Log (click any row to open Detail Page) */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="text-xs font-medium uppercase tracking-wider text-[#8f8f8f]">
@@ -534,7 +729,10 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
               <input
                 type="text"
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e) => {
+                  setSearchQuery(e.target.value);
+                  setPage(1);
+                }}
                 placeholder="Search workout or exercise..."
                 className="w-full h-8 pl-8 pr-3 rounded-md bg-[#1c1c1c] border border-[#2e2e2e] text-xs text-[#ededed] placeholder-[#606060] focus:border-[#3ecf8e] outline-none"
               />
@@ -550,138 +748,84 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
             </p>
           </div>
         ) : (
-          <div className="space-y-3">
-            {filteredWorkouts.map((w) => {
-              const isExpanded = expandedId === w.id;
-              return (
-                <div key={w.id} className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] overflow-hidden">
-                  <div className="p-4 space-y-3">
-                    <div className="flex items-start justify-between gap-2">
-                      <button
-                        onClick={() => setExpandedId(isExpanded ? null : w.id)}
-                        className="text-left flex-1 min-w-0"
-                      >
-                        <div className="flex items-center gap-2">
-                          <h3 className="text-sm font-semibold text-[#ededed] truncate">{w.title}</h3>
-                          {isExpanded ? (
-                            <ChevronUp className="w-4 h-4 text-[#707070] shrink-0" />
-                          ) : (
-                            <ChevronDown className="w-4 h-4 text-[#707070] shrink-0" />
-                          )}
-                        </div>
-                        <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#8f8f8f] mt-1 font-mono">
-                          <span className="flex items-center gap-1">
-                            <Calendar className="w-3 h-3" />
-                            {new Date(w.startedAt).toLocaleDateString('en-US', {
-                              weekday: 'short', month: 'short', day: 'numeric',
-                            })}
+          <>
+            <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] divide-y divide-[#262626] overflow-hidden">
+              {paginatedWorkouts.map((w) => {
+                const exNames = w.exercises
+                  .filter((e) => e.sets.some((s) => s.completed))
+                  .map((e) => exMap.get(e.exerciseTemplateId)?.name || e.exerciseTemplateId);
+                const preview = exNames.slice(0, 3).join(', ');
+                const extra = exNames.length > 3 ? ` +${exNames.length - 3}` : '';
+
+                return (
+                  <button
+                    key={w.id}
+                    onClick={() => setSelectedWorkoutId(w.id)}
+                    className="w-full px-4 py-3.5 hover:bg-[#232323] text-left flex items-center justify-between gap-3 transition-colors group"
+                  >
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-semibold text-[#ededed] group-hover:text-[#3ecf8e] truncate transition-colors">
+                          {w.title}
+                        </span>
+                        {w.prs.length > 0 && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-mono font-medium shrink-0">
+                            <Trophy className="w-2.5 h-2.5" /> {w.prs.length} PR
                           </span>
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3" /> {fmtMin(w.durationSec)}
-                          </span>
-                          <span className="text-[#3ecf8e] font-medium">
-                            {Math.round(w.totalVolume).toLocaleString()} {weightUnit}
-                          </span>
-                          <span>{w.totalSets} sets</span>
-                          {w.prs.length > 0 && (
-                            <span className="flex items-center gap-1 text-amber-400">
-                              <Trophy className="w-3 h-3" /> {w.prs.length} PR
-                            </span>
-                          )}
-                        </div>
-                      </button>
-                      <button
-                        onClick={() => onDeleteWorkout(w.id)}
-                        title="Delete workout"
-                        className="p-1.5 rounded-md text-[#707070] hover:text-red-400 hover:bg-red-500/10 shrink-0"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
+                        )}
+                      </div>
+                      <div className="text-xs text-[#707070] truncate mt-0.5">
+                        {preview || 'No exercises'}
+                        {extra && <span className="font-mono text-[#8f8f8f]">{extra}</span>}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#8f8f8f] mt-1.5 font-mono">
+                        <span>
+                          {new Date(w.startedAt).toLocaleDateString('en-US', {
+                            weekday: 'short', month: 'short', day: 'numeric',
+                          })}
+                        </span>
+                        <span>{fmtMin(w.durationSec)}</span>
+                        <span className="text-[#3ecf8e]">
+                          {Math.round(w.totalVolume).toLocaleString()} {weightUnit}
+                        </span>
+                        <span>{w.totalSets} sets</span>
+                      </div>
                     </div>
+                    <ChevronRight className="w-4 h-4 text-[#606060] group-hover:text-[#ededed] shrink-0 transition-colors" />
+                  </button>
+                );
+              })}
+            </div>
 
-                    {w.notes && <p className="text-xs text-[#8f8f8f] italic">"{w.notes}"</p>}
-
-                    {/* Summary View vs Full Expanded Set-by-Set View */}
-                    {!isExpanded ? (
-                      <div className="space-y-1.5 pt-2.5 border-t border-[#262626]">
-                        {w.exercises.map((ex) => {
-                          const done = ex.sets.filter((s) => s.completed);
-                          if (done.length === 0) return null;
-                          const best = done.reduce(
-                            (acc, s) => ((Number(s.weight) || 0) > (Number(acc.weight) || 0) ? s : acc),
-                            done[0]
-                          );
-                          return (
-                            <div key={ex.id} className="flex items-center justify-between text-xs">
-                              <span className="text-[#d4d4d4] truncate pr-2">
-                                <span className="font-mono text-[#707070] mr-1.5">{done.length}×</span>
-                                {exMap.get(ex.exerciseTemplateId)?.name || ex.exerciseTemplateId}
-                              </span>
-                              <span className="text-[#8f8f8f] shrink-0 font-mono text-[11px]">
-                                {best.weight || 0}{weightUnit} × {best.reps || 0}
-                              </span>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    ) : (
-                      <div className="space-y-3 pt-3 border-t border-[#262626]">
-                        {w.exercises.map((ex) => {
-                          const done = ex.sets.filter((s) => s.completed);
-                          if (done.length === 0) return null;
-                          const exVol = done.reduce(
-                            (sum, s) => sum + (s.type === 'warmup' ? 0 : (Number(s.weight) || 0) * (Number(s.reps) || 0)),
-                            0
-                          );
-                          return (
-                            <div key={ex.id} className="rounded-md bg-[#121212] border border-[#262626] p-3 space-y-2">
-                              <div className="flex items-center justify-between text-xs">
-                                <span className="font-semibold text-[#3ecf8e]">
-                                  {exMap.get(ex.exerciseTemplateId)?.name || ex.exerciseTemplateId}
-                                </span>
-                                <span className="font-mono text-[11px] text-[#707070]">
-                                  {Math.round(exVol).toLocaleString()} {weightUnit}
-                                </span>
-                              </div>
-                              <div className="space-y-1">
-                                {done.map((s, idx) => (
-                                  <div
-                                    key={s.id}
-                                    className="grid grid-cols-[36px_1fr_70px] items-center text-[11px] font-mono text-[#b4b4b4] py-0.5"
-                                  >
-                                    <span
-                                      className={
-                                        s.type === 'warmup'
-                                          ? 'text-amber-400'
-                                          : s.type === 'failure'
-                                          ? 'text-red-400'
-                                          : s.type === 'dropset'
-                                          ? 'text-purple-400'
-                                          : 'text-[#707070]'
-                                      }
-                                    >
-                                      {s.type === 'warmup' ? 'W' : s.type === 'failure' ? 'F' : s.type === 'dropset' ? 'D' : idx + 1}
-                                    </span>
-                                    <span>
-                                      {s.weight || 0} {weightUnit} × {s.reps || 0}
-                                      {s.rpe ? `  @RPE ${s.rpe}` : ''}
-                                    </span>
-                                    <span className="text-right text-[#707070]">
-                                      {s.weight && s.reps ? `${calcEstimated1RM(Number(s.weight), Number(s.reps))} 1RM` : ''}
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
+            {/* Clean Supabase-Style Pagination Bar */}
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between pt-1">
+                <span className="text-[11px] font-mono text-[#707070]">
+                  Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filteredWorkouts.length)} of{' '}
+                  {filteredWorkouts.length}
+                </span>
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => setPage((p) => Math.max(1, p - 1))}
+                    disabled={safePage <= 1}
+                    className="h-8 px-2.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] disabled:opacity-35 text-xs text-[#ededed] flex items-center gap-1"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" /> Prev
+                  </button>
+                  <span className="px-2.5 text-xs font-mono text-[#8f8f8f]">
+                    {safePage} / {totalPages}
+                  </span>
+                  <button
+                    onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                    disabled={safePage >= totalPages}
+                    className="h-8 px-2.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] disabled:opacity-35 text-xs text-[#ededed] flex items-center gap-1"
+                  >
+                    Next <ChevronRight className="w-3.5 h-3.5" />
+                  </button>
                 </div>
-              );
-            })}
-          </div>
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>
