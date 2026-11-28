@@ -24,6 +24,29 @@ export function getDefaultState(): AppState {
   };
 }
 
+export function getEmptyState(): AppState {
+  return {
+    folders: [],
+    routines: [],
+    workouts: [],
+    customExercises: [],
+    measurements: [],
+    activeWorkout: null,
+    preferences: {
+      weightUnit: 'kg',
+      defaultRestSec: 90,
+    },
+  };
+}
+
+export function clearLocalState(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
 export function loadLocalState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);

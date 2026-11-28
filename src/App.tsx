@@ -2,10 +2,12 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dumbbell, History, BookOpen, User, Play } from 'lucide-react';
 import type { ActiveWorkout, AppState, CompletedWorkout, ExerciseTemplate, Routine } from './types';
 import {
+  clearLocalState,
   dedupeById,
   dedupeWorkouts,
   deleteCloudRow,
   getAllExercises,
+  getEmptyState,
   getPreviousPerformance,
   loadLocalState,
   pullCloudState,
@@ -58,7 +60,8 @@ interface CloudUser {
 }
 
 export default function App() {
-  const [state, setState] = useState<AppState>(() => loadLocalState());
+  const [state, setState] = useState<AppState>(() => (supabase ? getEmptyState() : loadLocalState()));
+  const [authReady, setAuthReady] = useState<boolean>(() => !supabase);
   const [route, setRoute] = useState<RouteState>(() => parseRoute(window.location.pathname));
   const tab = route.tab;
 
@@ -145,6 +148,7 @@ export default function App() {
 
   // Persist to localStorage + debounced cloud sync if signed in
   useEffect(() => {
+    if (supabase && !user) return;
     saveLocalState(state);
     if (user && supabase && !hydratingRef.current) {
       if (syncTimer.current) window.clearTimeout(syncTimer.current);
@@ -173,7 +177,9 @@ export default function App() {
     const handleSession = async (session: { user: { id: string; email?: string; user_metadata?: Record<string, string> } } | null) => {
       if (!session?.user) {
         setUser(null);
+        setState(getEmptyState());
         setSyncStatus('idle');
+        setAuthReady(true);
         return;
       }
       const u: CloudUser = {
@@ -258,6 +264,7 @@ export default function App() {
         setSyncError(res.ok ? '' : res.error || 'Sync failed');
       }
       hydratingRef.current = false;
+      setAuthReady(true);
     };
 
     supabase.auth.getSession().then(({ data }) => handleSession(data.session as never));
@@ -276,7 +283,11 @@ export default function App() {
   const handleLogout = async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
+    clearLocalState();
+    setState(getEmptyState());
     setUser(null);
+    setSyncStatus('idle');
+    setSyncError('');
   };
 
   const handleSyncNow = async () => {
@@ -402,6 +413,20 @@ export default function App() {
     { id: 'exercises', label: 'Exercises', icon: <BookOpen className="w-5 h-5" /> },
     { id: 'profile', label: 'Profile', icon: <User className="w-5 h-5" /> },
   ];
+
+  // Auth Gate: require login before showing any routines, presets, or workout data
+  if (supabase && !authReady) {
+    return (
+      <div className="min-h-screen bg-[#121212] text-[#ededed] flex flex-col items-center justify-center gap-3">
+        <img src="/icon.svg" alt="Kilo" className="w-9 h-9 rounded-md" />
+        <div className="text-xs font-mono text-[#707070] animate-pulse">Loading Kilo...</div>
+      </div>
+    );
+  }
+
+  if (supabase && !user) {
+    return <AuthModal fullPage onClose={() => {}} onGoogleLogin={handleGoogleLogin} />;
+  }
 
   return (
     <div className="min-h-screen bg-[#121212] text-[#ededed] flex flex-col md:flex-row">

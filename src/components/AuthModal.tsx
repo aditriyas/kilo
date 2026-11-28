@@ -5,11 +5,12 @@ import { supabase } from '../lib/supabase';
 interface Props {
   onClose: () => void;
   onGoogleLogin: () => void;
+  fullPage?: boolean;
 }
 
 type Mode = 'signin' | 'signup' | 'reset';
 
-export const AuthModal: React.FC<Props> = ({ onClose, onGoogleLogin }) => {
+export const AuthModal: React.FC<Props> = ({ onClose, onGoogleLogin, fullPage = false }) => {
   const [mode, setMode] = useState<Mode>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -65,20 +66,26 @@ export const AuthModal: React.FC<Props> = ({ onClose, onGoogleLogin }) => {
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-      <div className="w-full max-w-sm rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-4 shadow-xl shadow-black/60">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <img src="/icon.svg" alt="Kilo" className="w-6 h-6 rounded" />
+  const card = (
+    <div className="w-full max-w-sm rounded-lg bg-[#171717] border border-[#2e2e2e] p-6 space-y-4 shadow-xl shadow-black/50">
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2.5">
+          <img src="/icon.svg" alt="Kilo" className="w-7 h-7 rounded-md" />
+          <div>
             <h2 className="text-sm font-semibold text-[#ededed]">
               {mode === 'signin' ? 'Sign in to Kilo' : mode === 'signup' ? 'Create Kilo Account' : 'Reset Password'}
             </h2>
+            {fullPage && (
+              <p className="text-[11px] text-[#707070]">Strength & Yoga tracker with cloud sync</p>
+            )}
           </div>
+        </div>
+        {!fullPage && (
           <button onClick={onClose} className="p-1 rounded-md text-[#707070] hover:text-[#ededed] hover:bg-[#262626]">
             <X className="w-4 h-4" />
           </button>
-        </div>
+        )}
+      </div>
 
         {/* Mode Switcher */}
         {mode !== 'reset' && (
@@ -230,6 +237,22 @@ export const AuthModal: React.FC<Props> = ({ onClose, onGoogleLogin }) => {
           )}
         </form>
       </div>
+  );
+
+  if (fullPage) {
+    return (
+      <div className="min-h-screen bg-[#121212] text-[#ededed] flex flex-col items-center justify-center p-4">
+        {card}
+        <p className="text-[11px] text-[#606060] mt-5 font-mono">
+          Your workouts, routines & yoga flows sync securely across devices.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+      {card}
     </div>
   );
 };
