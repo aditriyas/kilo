@@ -57,6 +57,14 @@ export const HistoryTab: React.FC<Props> = ({
   const [timeRange, setTimeRange] = useState<TimeRange>('3m');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
+  const [selectedHeatCell, setSelectedHeatCell] = useState<{
+    key: string;
+    label: string;
+    volume: number;
+    durationMin: number;
+    count: number;
+    titles: string[];
+  } | null>(null);
   const PAGE_SIZE = 5;
 
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e])), [allExercises]);
@@ -89,13 +97,13 @@ export const HistoryTab: React.FC<Props> = ({
   }, [workouts]);
 
   // 2. Consistency Heatmap (Last 16 weeks = 112 days, GitHub style — combines Strength & Yoga)
-  const heatmapWeeks = useMemo(() => {
+  const { heatmapWeeks, heatmapMonths } = useMemo(() => {
     const dayMap = new Map<string, { volume: number; durationMin: number; count: number; titles: string[] }>();
     for (const w of scopedWorkouts) {
       const d = new Date(w.startedAt);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
       const cur = dayMap.get(key) || { volume: 0, durationMin: 0, count: 0, titles: [] };
-      cur.volume += w.totalVolume;
+      cur.volume += wVol(w);
       cur.durationMin += Math.round((w.durationSec || 0) / 60);
       cur.count += 1;
       cur.titles.push(w.title);
@@ -113,13 +121,36 @@ export const HistoryTab: React.FC<Props> = ({
     const end = new Date(today);
     end.setDate(today.getDate() + (dayOfWeek === 0 ? 0 : 7 - dayOfWeek));
 
-    const weeks: Array<Array<{ key: string; label: string; volume: number; count: number; titles: string[]; level: number; future: boolean }>> = [];
+    const weeks: Array<
+      Array<{
+        key: string;
+        label: string;
+        volume: number;
+        durationMin: number;
+        count: number;
+        titles: string[];
+        level: number;
+        future: boolean;
+      }>
+    > = [];
+    const monthLabels: string[] = [];
+    let lastMonth = -1;
     const totalWeeks = 16;
     const start = new Date(end);
     start.setDate(end.getDate() - totalWeeks * 7 + 1);
 
     for (let wIdx = 0; wIdx < totalWeeks; wIdx++) {
       const col = [];
+      const weekFirstDate = new Date(start);
+      weekFirstDate.setDate(start.getDate() + wIdx * 7);
+      const m = weekFirstDate.getMonth();
+      if (m !== lastMonth) {
+        monthLabels.push(weekFirstDate.toLocaleDateString('en-US', { month: 'short' }));
+        lastMonth = m;
+      } else {
+        monthLabels.push('');
+      }
+
       for (let dIdx = 0; dIdx < 7; dIdx++) {
         const cur = new Date(start);
         cur.setDate(start.getDate() + wIdx * 7 + dIdx);
@@ -134,8 +165,9 @@ export const HistoryTab: React.FC<Props> = ({
         }
         col.push({
           key,
-          label: cur.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          label: cur.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }),
           volume: Math.round(vol),
+          durationMin: info?.durationMin || 0,
           count: info?.count || 0,
           titles: info?.titles || [],
           level,
@@ -144,8 +176,8 @@ export const HistoryTab: React.FC<Props> = ({
       }
       weeks.push(col);
     }
-    return weeks;
-  }, [scopedWorkouts]);
+    return { heatmapWeeks: weeks, heatmapMonths: monthLabels };
+  }, [scopedWorkouts, exNameMap, bodyWeightKg]);
 
   // 3. Multi-Metric Progression Chart Data
   const progressionData = useMemo(() => {
@@ -628,25 +660,77 @@ export const HistoryTab: React.FC<Props> = ({
           </div>
         </div>
         <div className="overflow-x-auto pb-1">
-          <div className="inline-flex gap-1.5 min-w-full justify-between">
-            {heatmapWeeks.map((col, wIdx) => (
-              <div key={wIdx} className="flex flex-col gap-1.5">
-                {col.map((cell) => (
-                  <div
-                    key={cell.key}
-                    title={
-                      cell.future
-                        ? ''
-                        : cell.count > 0
-                        ? `${cell.label}: ${cell.titles.join(', ')} (${cell.volume.toLocaleString()} ${weightUnit})`
-                        : `${cell.label}: Rest day`
-                    }
-                    className={`w-3.5 h-3.5 rounded-[3px] transition-transform hover:scale-125 ${levelClass(cell.level, cell.future)}`}
-                  />
+          <div className="min-w-[440px]">
+            {/* Month Labels Row */}
+            <div className="flex items-center gap-2 mb-1.5">
+              <div className="w-7 shrink-0" />
+              <div className="flex-1 grid grid-cols-16 gap-1.5">
+                {heatmapMonths.map((m, idx) => (
+                  <div key={idx} className="text-[10px] font-mono text-[#707070] leading-none">
+                    {m}
+                  </div>
                 ))}
               </div>
-            ))}
+            </div>
+
+            {/* Day Labels + 16x7 Grid */}
+            <div className="flex gap-2">
+              <div className="w-7 shrink-0 flex flex-col justify-between py-0.5 text-[9px] font-mono text-[#606060]">
+                <span>Mon</span>
+                <span></span>
+                <span>Wed</span>
+                <span></span>
+                <span>Fri</span>
+                <span></span>
+                <span>Sun</span>
+              </div>
+              <div className="flex-1 grid grid-cols-16 gap-1.5">
+                {heatmapWeeks.map((col, wIdx) => (
+                  <div key={wIdx} className="flex flex-col gap-1.5">
+                    {col.map((cell) => (
+                      <button
+                        key={cell.key}
+                        type="button"
+                        disabled={cell.future}
+                        onMouseEnter={() => !cell.future && setSelectedHeatCell(cell)}
+                        onClick={() => !cell.future && setSelectedHeatCell(cell)}
+                        title={
+                          cell.future
+                            ? ''
+                            : cell.count > 0
+                            ? `${cell.label}: ${cell.titles.join(', ')} (${cell.volume.toLocaleString()} ${weightUnit})`
+                            : `${cell.label}: Rest day`
+                        }
+                        className={`w-3.5 h-3.5 rounded-[3px] transition-transform hover:scale-125 ${
+                          selectedHeatCell?.key === cell.key ? 'ring-1 ring-[#ededed]' : ''
+                        } ${levelClass(cell.level, cell.future)}`}
+                      />
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
+        </div>
+        <div className="text-[11px] font-mono text-[#8f8f8f] pt-1 border-t border-[#262626] flex items-center justify-between gap-2">
+          {selectedHeatCell ? (
+            <>
+              <span className="truncate">
+                <span className="text-[#ededed]">{selectedHeatCell.label}</span>
+                {' · '}
+                {selectedHeatCell.count > 0 ? selectedHeatCell.titles.join(', ') : 'Rest day'}
+              </span>
+              {selectedHeatCell.count > 0 && (
+                <span className="text-[#3ecf8e] shrink-0">
+                  {selectedHeatCell.volume > 0
+                    ? `${selectedHeatCell.volume.toLocaleString()} ${weightUnit}`
+                    : `${selectedHeatCell.durationMin} min`}
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="text-[#606060]">Hover or tap any square to see date, workout & volume</span>
+          )}
         </div>
       </div>
 
