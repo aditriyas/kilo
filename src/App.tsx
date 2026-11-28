@@ -60,7 +60,21 @@ interface CloudUser {
 }
 
 export default function App() {
-  const [state, setState] = useState<AppState>(() => (supabase ? getEmptyState() : loadLocalState()));
+  const [guestMode, setGuestMode] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem('kilo_guest_mode') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [state, setState] = useState<AppState>(() => {
+    if (!supabase) return loadLocalState();
+    try {
+      return sessionStorage.getItem('kilo_guest_mode') === '1' ? loadLocalState() : getEmptyState();
+    } catch {
+      return getEmptyState();
+    }
+  });
   const [authReady, setAuthReady] = useState<boolean>(() => !supabase);
   const [route, setRoute] = useState<RouteState>(() => parseRoute(window.location.pathname));
   const tab = route.tab;
@@ -148,7 +162,7 @@ export default function App() {
 
   // Persist to localStorage + debounced cloud sync if signed in
   useEffect(() => {
-    if (supabase && !user) return;
+    if (supabase && !user && !guestMode) return;
     saveLocalState(state);
     if (user && supabase && !hydratingRef.current) {
       if (syncTimer.current) window.clearTimeout(syncTimer.current);
@@ -159,7 +173,7 @@ export default function App() {
         setSyncError(res.ok ? '' : res.error || 'Sync failed');
       }, 600);
     }
-  }, [state, user]);
+  }, [state, user, guestMode]);
 
   // Listen for Supabase Auth session (Google & Email/Password)
   useEffect(() => {
@@ -177,11 +191,22 @@ export default function App() {
     const handleSession = async (session: { user: { id: string; email?: string; user_metadata?: Record<string, string> } } | null) => {
       if (!session?.user) {
         setUser(null);
-        setState(getEmptyState());
+        const isGuest = (() => {
+          try {
+            return sessionStorage.getItem('kilo_guest_mode') === '1';
+          } catch {
+            return false;
+          }
+        })();
+        if (!isGuest) setState(getEmptyState());
         setSyncStatus('idle');
         setAuthReady(true);
         return;
       }
+      try {
+        sessionStorage.removeItem('kilo_guest_mode');
+      } catch {}
+      setGuestMode(false);
       const u: CloudUser = {
         id: session.user.id,
         email: session.user.email,
@@ -280,9 +305,21 @@ export default function App() {
     });
   };
 
+  const handleContinueAsGuest = () => {
+    try {
+      sessionStorage.setItem('kilo_guest_mode', '1');
+    } catch {}
+    setGuestMode(true);
+    setState(loadLocalState());
+  };
+
   const handleLogout = async () => {
     if (!supabase) return;
     await supabase.auth.signOut();
+    try {
+      sessionStorage.removeItem('kilo_guest_mode');
+    } catch {}
+    setGuestMode(false);
     clearLocalState();
     setState(getEmptyState());
     setUser(null);
@@ -424,8 +461,15 @@ export default function App() {
     );
   }
 
-  if (supabase && !user) {
-    return <AuthModal fullPage onClose={() => {}} onGoogleLogin={handleGoogleLogin} />;
+  if (supabase && !user && !guestMode) {
+    return (
+      <AuthModal
+        fullPage
+        onClose={() => {}}
+        onGoogleLogin={handleGoogleLogin}
+        onContinueAsGuest={handleContinueAsGuest}
+      />
+    );
   }
 
   return (

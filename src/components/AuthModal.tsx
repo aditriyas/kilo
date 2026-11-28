@@ -5,12 +5,18 @@ import { supabase } from '../lib/supabase';
 interface Props {
   onClose: () => void;
   onGoogleLogin: () => void;
+  onContinueAsGuest?: () => void;
   fullPage?: boolean;
 }
 
 type Mode = 'signin' | 'signup' | 'reset';
 
-export const AuthModal: React.FC<Props> = ({ onClose, onGoogleLogin, fullPage = false }) => {
+export const AuthModal: React.FC<Props> = ({
+  onClose,
+  onGoogleLogin,
+  onContinueAsGuest,
+  fullPage = false,
+}) => {
   const [mode, setMode] = useState<Mode>('signin');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
@@ -236,6 +242,18 @@ export const AuthModal: React.FC<Props> = ({ onClose, onGoogleLogin, fullPage = 
             </button>
           )}
         </form>
+
+        {fullPage && onContinueAsGuest && (
+          <div className="pt-2 border-t border-[#262626]">
+            <button
+              type="button"
+              onClick={onContinueAsGuest}
+              className="w-full h-9 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-medium text-[#b4b4b4] hover:text-[#ededed] transition-colors"
+            >
+              Continue as Guest
+            </button>
+          </div>
+        )}
       </div>
   );
 
