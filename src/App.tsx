@@ -8,6 +8,7 @@ import {
   deleteCloudRow,
   getAllExercises,
   getEmptyState,
+  getLatestBodyWeightKg,
   getPreviousPerformance,
   loadLocalState,
   pullCloudState,
@@ -647,6 +648,7 @@ export default function App() {
               workouts={state.workouts}
               allExercises={allExercises}
               weightUnit={state.preferences.weightUnit}
+              bodyWeightKg={getLatestBodyWeightKg(state.measurements)}
               selectedWorkoutId={route.workoutId}
               onSelectWorkout={(id) => navigate('history', id)}
               onOpenSummary={(w) => setSummaryWorkout(w)}
@@ -842,6 +844,7 @@ export default function App() {
           allWorkouts={state.workouts}
           allExercises={allExercises}
           weightUnit={state.preferences.weightUnit}
+          bodyWeightKg={getLatestBodyWeightKg(state.measurements)}
           onClose={() => setSummaryWorkout(null)}
         />
       )}

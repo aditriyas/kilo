@@ -8,13 +8,14 @@ import {
   RadarChart, PolarGrid, PolarAngleAxis, Radar,
 } from 'recharts';
 import type { CompletedWorkout, ExerciseTemplate } from '../types';
-import { calcEstimated1RM } from '../lib/store';
+import { calcEstimated1RM, calcSetVolume, getWorkoutEffectiveVolume } from '../lib/store';
 import { isYogaSession } from '../data/yoga';
 
 interface Props {
   workouts: CompletedWorkout[];
   allExercises: ExerciseTemplate[];
   weightUnit: 'kg' | 'lbs';
+  bodyWeightKg?: number;
   selectedWorkoutId: string | null;
   onSelectWorkout: (id: string | null) => void;
   onOpenSummary?: (workout: CompletedWorkout) => void;
@@ -43,6 +44,7 @@ export const HistoryTab: React.FC<Props> = ({
   workouts,
   allExercises,
   weightUnit,
+  bodyWeightKg = 0,
   selectedWorkoutId,
   onSelectWorkout,
   onOpenSummary,
@@ -58,6 +60,8 @@ export const HistoryTab: React.FC<Props> = ({
   const PAGE_SIZE = 5;
 
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e])), [allExercises]);
+  const exNameMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e.name])), [allExercises]);
+  const wVol = (w: CompletedWorkout) => getWorkoutEffectiveVolume(w, exNameMap, bodyWeightKg);
 
   const scopedWorkouts = useMemo(() => {
     if (activityFilter === 'all') return workouts;
@@ -154,7 +158,7 @@ export const HistoryTab: React.FC<Props> = ({
       .reverse();
 
     const extractVal = (w: CompletedWorkout) => {
-      if (effectiveMetric === 'volume') return Math.round(w.totalVolume);
+      if (effectiveMetric === 'volume') return wVol(w);
       if (effectiveMetric === 'sets') return w.totalSets;
       if (effectiveMetric === 'duration') return Math.round(w.durationSec / 60);
       let reps = 0;
@@ -284,7 +288,7 @@ export const HistoryTab: React.FC<Props> = ({
   );
 
   const maxMuscleSets = Math.max(10, ...muscleBreakdown.map((m) => m.sets));
-  const totalVolumeAll = useMemo(() => strengthWorkouts.reduce((a, b) => a + b.totalVolume, 0), [strengthWorkouts]);
+  const totalVolumeAll = useMemo(() => strengthWorkouts.reduce((a, b) => a + wVol(b), 0), [strengthWorkouts, exNameMap, bodyWeightKg]);
   const totalYogaMinutes = useMemo(
     () => Math.round(yogaWorkouts.reduce((a, b) => a + (b.durationSec || 0), 0) / 60),
     [yogaWorkouts]
@@ -397,7 +401,7 @@ export const HistoryTab: React.FC<Props> = ({
           <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
             <div className="text-[10px] font-medium uppercase text-[#707070]">Total Volume</div>
             <div className="text-lg font-semibold font-mono text-[#3ecf8e] mt-1">
-              {Math.round(w.totalVolume).toLocaleString()} {weightUnit}
+              {wVol(w).toLocaleString()} {weightUnit}
             </div>
           </div>
           <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
@@ -459,7 +463,11 @@ export const HistoryTab: React.FC<Props> = ({
             }
 
             const exVol = done.reduce(
-              (sum, s) => sum + (s.type === 'warmup' ? 0 : (Number(s.weight) || 0) * (Number(s.reps) || 0)),
+              (sum, s) =>
+                sum +
+                (s.type === 'warmup'
+                  ? 0
+                  : calcSetVolume(tmpl?.name || ex.exerciseTemplateId, Number(s.weight) || 0, Number(s.reps) || 0, bodyWeightKg)),
               0
             );
             let normalNum = 0;
@@ -901,7 +909,7 @@ export const HistoryTab: React.FC<Props> = ({
                         ) : (
                           <>
                             <span className="text-[#3ecf8e]">
-                              {Math.round(w.totalVolume).toLocaleString()} {weightUnit}
+                              {wVol(w).toLocaleString()} {weightUnit}
                             </span>
                             <span>{w.totalSets} sets</span>
                           </>

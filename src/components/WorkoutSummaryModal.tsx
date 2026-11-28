@@ -13,12 +13,14 @@ import {
 } from 'lucide-react';
 import type { CompletedWorkout, ExerciseTemplate } from '../types';
 import { isYogaSession } from '../data/yoga';
+import { getWorkoutEffectiveVolume } from '../lib/store';
 
 interface Props {
   workout: CompletedWorkout;
   allWorkouts: CompletedWorkout[];
   allExercises: ExerciseTemplate[];
   weightUnit: 'kg' | 'lbs';
+  bodyWeightKg?: number;
   onClose: () => void;
 }
 
@@ -74,11 +76,18 @@ function fmtDur(sec: number): string {
 export const WorkoutSummaryModal: React.FC<Props> = ({
   workout,
   allWorkouts,
+  allExercises,
   weightUnit,
+  bodyWeightKg = 0,
   onClose,
 }) => {
   const [copied, setCopied] = useState(false);
   const yoga = isYogaSession(workout);
+  const exNameMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e.name])), [allExercises]);
+  const effectiveVol = useMemo(
+    () => getWorkoutEffectiveVolume(workout, exNameMap, bodyWeightKg),
+    [workout, exNameMap, bodyWeightKg]
+  );
 
   const totalReps = useMemo(() => {
     let reps = 0;
@@ -182,7 +191,7 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
   }, [historyWithCurrent]);
 
   // Volume comparison in kg
-  const volumeKg = weightUnit === 'lbs' ? workout.totalVolume / 2.20462 : workout.totalVolume;
+  const volumeKg = weightUnit === 'lbs' ? effectiveVol / 2.20462 : effectiveVol;
   const volEquiv = useMemo(() => pickVolumeEquivalent(volumeKg), [volumeKg]);
 
   const handleCopySummary = async () => {
@@ -279,7 +288,7 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
                 <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
                   <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Total Volume</div>
                   <div className="text-lg font-semibold font-mono text-[#3ecf8e] mt-0.5">
-                    {Math.round(workout.totalVolume).toLocaleString()}
+                    {effectiveVol.toLocaleString()}
                     <span className="text-xs font-normal text-[#8f8f8f] ml-1">{weightUnit}</span>
                   </div>
                 </div>

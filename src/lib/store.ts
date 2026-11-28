@@ -1,4 +1,4 @@
-import type { AppState, ActiveWorkout, CompletedWorkout, ExerciseTemplate, WorkoutPR } from '../types';
+import type { AppState, ActiveExercise, ActiveWorkout, BodyMeasurement, CompletedWorkout, ExerciseTemplate, WorkoutPR } from '../types';
 import { BUILTIN_EXERCISES, SEED_FOLDERS, SEED_ROUTINES } from '../data/exercises';
 import { SEED_YOGA_FOLDERS, SEED_YOGA_ROUTINES, YOGA_POSES, isYogaSession } from '../data/yoga';
 import { supabase } from './supabase';
@@ -78,6 +78,63 @@ export function calcEstimated1RM(weight: number, reps: number): number {
   if (reps === 1) return weight;
   // Epley formula (same as Hevy)
   return Math.round(weight * (1 + reps / 30) * 10) / 10;
+}
+
+export function isAssistedExercise(name: string): boolean {
+  return /\(\s*assisted\s*\)/i.test(name);
+}
+
+export function getLatestBodyWeightKg(measurements: BodyMeasurement[]): number {
+  for (const m of measurements) {
+    const w = Number(m.weightKg);
+    if (!isNaN(w) && w > 0) return w;
+  }
+  return 0;
+}
+
+/**
+ * Hevy-exact set volume:
+ * - For "(Assisted)" exercises (e.g. Pull Up (Assisted)), uses (bodyWeight - assistanceWeight) * reps when bodyWeight is logged.
+ * - Otherwise uses weight * reps.
+ */
+export function calcSetVolume(
+  exerciseName: string,
+  weight: number,
+  reps: number,
+  bodyWeightKg = 0
+): number {
+  if (reps <= 0) return 0;
+  if (isAssistedExercise(exerciseName) && bodyWeightKg > 0) {
+    return Math.max(0, bodyWeightKg - Math.max(0, weight)) * reps;
+  }
+  if (weight <= 0) return 0;
+  return weight * reps;
+}
+
+export function calcExercisesVolume(
+  exercises: ActiveExercise[],
+  exNameMap: Map<string, string>,
+  bodyWeightKg = 0
+): number {
+  let vol = 0;
+  for (const ex of exercises) {
+    const name = exNameMap.get(ex.exerciseTemplateId) || ex.exerciseTemplateId;
+    for (const s of ex.sets) {
+      if (!s.completed || s.type === 'warmup') continue;
+      vol += calcSetVolume(name, Number(s.weight) || 0, Number(s.reps) || 0, bodyWeightKg);
+    }
+  }
+  return Math.round(vol * 10) / 10;
+}
+
+export function getWorkoutEffectiveVolume(
+  workout: CompletedWorkout,
+  exNameMap: Map<string, string>,
+  bodyWeightKg = 0
+): number {
+  if (workout.exercises.length === 0) return workout.totalVolume;
+  const computed = calcExercisesVolume(workout.exercises, exNameMap, bodyWeightKg);
+  return computed > 0 ? computed : workout.totalVolume;
 }
 
 export function getPreviousPerformance(
