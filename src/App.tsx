@@ -25,6 +25,28 @@ import { AuthModal } from './components/AuthModal';
 
 type Tab = 'workout' | 'history' | 'exercises' | 'profile';
 
+interface RouteState {
+  tab: Tab;
+  workoutId: string | null;
+}
+
+function parseRoute(pathname: string): RouteState {
+  const clean = pathname.replace(/\/+$/, '') || '/';
+  if (clean === '/history') return { tab: 'history', workoutId: null };
+  if (clean.startsWith('/history/')) {
+    const id = decodeURIComponent(clean.slice('/history/'.length));
+    return { tab: 'history', workoutId: id || null };
+  }
+  if (clean === '/exercises') return { tab: 'exercises', workoutId: null };
+  if (clean === '/profile') return { tab: 'profile', workoutId: null };
+  return { tab: 'workout', workoutId: null };
+}
+
+function buildPath(tab: Tab, workoutId: string | null = null): string {
+  if (tab === 'history' && workoutId) return `/history/${encodeURIComponent(workoutId)}`;
+  return `/${tab}`;
+}
+
 interface CloudUser {
   id: string;
   email?: string;
@@ -34,7 +56,39 @@ interface CloudUser {
 
 export default function App() {
   const [state, setState] = useState<AppState>(() => loadLocalState());
-  const [tab, setTab] = useState<Tab>('workout');
+  const [route, setRoute] = useState<RouteState>(() => parseRoute(window.location.pathname));
+  const tab = route.tab;
+
+  const navigate = (nextTab: Tab, workoutId: string | null = null) => {
+    const targetPath = buildPath(nextTab, workoutId);
+    if (window.location.pathname !== targetPath) {
+      window.history.pushState(null, '', targetPath);
+    }
+    setRoute({ tab: nextTab, workoutId });
+    window.scrollTo({ top: 0 });
+  };
+
+  useEffect(() => {
+    const onPopState = () => setRoute(parseRoute(window.location.pathname));
+    window.addEventListener('popstate', onPopState);
+    // Normalize root "/" to "/workout" unless Supabase OAuth callback params are present
+    const hasAuthCallback =
+      window.location.hash.includes('access_token') || window.location.search.includes('code=');
+    if (window.location.pathname === '/' && !hasAuthCallback) {
+      window.history.replaceState(null, '', '/workout');
+    }
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  useEffect(() => {
+    const titles: Record<Tab, string> = {
+      workout: 'Workout — Kilo',
+      history: route.workoutId ? 'Session Detail — Kilo' : 'History — Kilo',
+      exercises: 'Exercises — Kilo',
+      profile: 'Profile — Kilo',
+    };
+    document.title = titles[route.tab];
+  }, [route]);
   const [workoutMinimized, setWorkoutMinimized] = useState(false);
   const [editingRoutine, setEditingRoutine] = useState<{ open: boolean; routine: Routine | null }>({
     open: false,
@@ -301,7 +355,7 @@ export default function App() {
       };
     });
     setWorkoutMinimized(false);
-    setTab('history');
+    navigate('history');
   };
 
   const addCustomExercise = (ex: ExerciseTemplate) => {
@@ -329,7 +383,7 @@ export default function App() {
             {navItems.map((item) => (
               <button
                 key={item.id}
-                onClick={() => setTab(item.id)}
+                onClick={() => navigate(item.id)}
                 className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium transition-colors ${
                   tab === item.id
                     ? 'bg-[#232323] text-[#ededed] border border-[#2e2e2e]'
@@ -345,7 +399,7 @@ export default function App() {
 
         {user ? (
           <button
-            onClick={() => setTab('profile')}
+            onClick={() => navigate('profile')}
             className="w-full p-2 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] hover:border-[#3e3e3e] flex items-center gap-2.5 text-left transition-colors"
           >
             {user.avatarUrl ? (
@@ -437,6 +491,8 @@ export default function App() {
               workouts={state.workouts}
               allExercises={allExercises}
               weightUnit={state.preferences.weightUnit}
+              selectedWorkoutId={route.workoutId}
+              onSelectWorkout={(id) => navigate('history', id)}
               onDeleteWorkout={(id) => {
                 if (user) deleteCloudRow('workouts', scopeIdForUser(user.id, id));
                 setState((prev) => ({ ...prev, workouts: prev.workouts.filter((w) => w.id !== id) }));
@@ -520,7 +576,7 @@ export default function App() {
           {navItems.map((item) => (
             <button
               key={item.id}
-              onClick={() => setTab(item.id)}
+              onClick={() => navigate(item.id)}
               className={`flex flex-col items-center justify-center py-1.5 rounded-md text-[10px] font-medium gap-1 transition-colors ${
                 tab === item.id ? 'text-[#3ecf8e]' : 'text-[#707070]'
               }`}

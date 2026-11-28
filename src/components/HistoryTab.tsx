@@ -14,6 +14,8 @@ interface Props {
   workouts: CompletedWorkout[];
   allExercises: ExerciseTemplate[];
   weightUnit: 'kg' | 'lbs';
+  selectedWorkoutId: string | null;
+  onSelectWorkout: (id: string | null) => void;
   onDeleteWorkout: (id: string) => void;
 }
 
@@ -35,14 +37,20 @@ function getWeekStartKey(d: Date): string {
   return `${copy.getFullYear()}-${String(copy.getMonth() + 1).padStart(2, '0')}-${String(copy.getDate()).padStart(2, '0')}`;
 }
 
-export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit, onDeleteWorkout }) => {
+export const HistoryTab: React.FC<Props> = ({
+  workouts,
+  allExercises,
+  weightUnit,
+  selectedWorkoutId,
+  onSelectWorkout,
+  onDeleteWorkout,
+}) => {
   const [muscleRange, setMuscleRange] = useState<'7d' | '30d' | 'all'>('30d');
   const [chartMetric, setChartMetric] = useState<ChartMetric>('volume');
   const [chartGroup, setChartGroup] = useState<ChartGroup>('session');
   const [timeRange, setTimeRange] = useState<TimeRange>('3m');
   const [searchQuery, setSearchQuery] = useState('');
   const [page, setPage] = useState(1);
-  const [selectedWorkoutId, setSelectedWorkoutId] = useState<string | null>(null);
   const PAGE_SIZE = 5;
 
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e])), [allExercises]);
@@ -295,7 +303,7 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
       <div className="space-y-6">
         <div className="flex items-center justify-between pb-4 border-b border-[#2e2e2e]">
           <button
-            onClick={() => setSelectedWorkoutId(null)}
+            onClick={() => onSelectWorkout(null)}
             className="h-8 px-2.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-medium text-[#ededed] flex items-center gap-1.5 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to History
@@ -303,7 +311,7 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
           <button
             onClick={() => {
               onDeleteWorkout(w.id);
-              setSelectedWorkoutId(null);
+              onSelectWorkout(null);
             }}
             className="h-8 px-2.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-xs font-medium text-red-400 flex items-center gap-1.5 transition-colors"
           >
@@ -760,7 +768,7 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
                 return (
                   <button
                     key={w.id}
-                    onClick={() => setSelectedWorkoutId(w.id)}
+                    onClick={() => onSelectWorkout(w.id)}
                     className="w-full px-4 py-3.5 hover:bg-[#232323] text-left flex items-center justify-between gap-3 transition-colors group"
                   >
                     <div className="min-w-0 flex-1">
