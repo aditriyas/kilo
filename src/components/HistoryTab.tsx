@@ -80,10 +80,10 @@ export const HistoryTab: React.FC<Props> = ({
   const yogaWorkouts = useMemo(() => workouts.filter((w) => isYogaSession(w)), [workouts]);
   const effectiveMetric: ChartMetric = activityFilter === 'yoga' ? 'duration' : chartMetric;
 
-  // 1. Weekly Streak
+  // 1. Weekly Streak (scoped by All / Strength / Yoga filter)
   const weeklyStreak = useMemo(() => {
-    if (workouts.length === 0) return 0;
-    const weeks = new Set(workouts.map((w) => getWeekStartKey(new Date(w.startedAt))));
+    if (scopedWorkouts.length === 0) return 0;
+    const weeks = new Set(scopedWorkouts.map((w) => getWeekStartKey(new Date(w.startedAt))));
     let streak = 0;
     const cursor = new Date();
     if (!weeks.has(getWeekStartKey(cursor))) {
@@ -94,7 +94,7 @@ export const HistoryTab: React.FC<Props> = ({
       cursor.setDate(cursor.getDate() - 7);
     }
     return streak;
-  }, [workouts]);
+  }, [scopedWorkouts]);
 
   // 2. Consistency Heatmap (Last 16 weeks = 112 days, GitHub style — combines Strength & Yoga)
   const { heatmapWeeks, heatmapMonths } = useMemo(() => {
