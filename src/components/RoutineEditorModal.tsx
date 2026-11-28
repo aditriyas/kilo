@@ -257,7 +257,20 @@ export const RoutineEditorModal: React.FC<Props> = ({
             </div>
           )}
 
-          <div className={reorderMode || dragState !== null ? 'space-y-2' : 'space-y-4'}>
+          <div className={reorderMode || dragState !== null ? 'relative space-y-2' : 'space-y-4'}>
+          {dragState && (
+            <div
+              aria-hidden="true"
+              style={{
+                top: `${dragState.currentIdx * ROW_PITCH}px`,
+              }}
+              className="pointer-events-none absolute left-0 right-0 h-[52px] rounded-lg border border-dashed border-[#3ecf8e]/65 bg-[#006239]/15 shadow-inner transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-0 flex items-center justify-end px-3"
+            >
+              <span className="text-[11px] font-medium text-[#3ecf8e]/80">
+                Drop #{dragState.currentIdx + 1}
+              </span>
+            </div>
+          )}
           {exercises.map((ex, idx) => {
             const tmpl = exMap.get(ex.exerciseTemplateId);
             const isDragging = dragState?.id === ex.id;
@@ -285,8 +298,8 @@ export const RoutineEditorModal: React.FC<Props> = ({
                   }}
                   className={`relative h-[52px] rounded-lg bg-[#1c1c1c] border ${
                     isDragging
-                      ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/50 bg-[#232323] shadow-xl shadow-black/60'
-                      : 'border-[#2e2e2e] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                      ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/50 bg-[#232323] shadow-2xl shadow-black/70 opacity-95'
+                      : 'border-[#2e2e2e] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
                   } px-3 flex items-center justify-between gap-3 select-none`}
                 >
                   <div
