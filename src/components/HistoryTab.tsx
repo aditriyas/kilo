@@ -79,47 +79,47 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-white tracking-tight">History & Analytics</h1>
-        <p className="text-xs text-gray-400 mt-0.5">Full lifetime history, muscle set distribution, and volume progression.</p>
+        <h1 className="text-2xl font-semibold text-[#ededed] tracking-tight">History & Analytics</h1>
+        <p className="text-xs text-[#8f8f8f] mt-0.5">Full lifetime history, muscle set distribution, and volume progression.</p>
       </div>
 
       {/* Summary KPIs */}
       <div className="grid grid-cols-3 gap-3">
-        <div className="rounded-2xl bg-[#12151d] border border-white/8 p-4">
-          <div className="text-[10px] font-bold uppercase text-gray-500">Workouts</div>
-          <div className="text-xl font-extrabold text-white mt-1">{workouts.length}</div>
+        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4">
+          <div className="text-[10px] font-bold uppercase text-[#707070]">Workouts</div>
+          <div className="text-xl font-semibold text-[#ededed] mt-1">{workouts.length}</div>
         </div>
-        <div className="rounded-2xl bg-[#12151d] border border-white/8 p-4">
-          <div className="text-[10px] font-bold uppercase text-gray-500">Total Volume</div>
-          <div className="text-xl font-extrabold text-[#3b9eff] mt-1">
+        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4">
+          <div className="text-[10px] font-bold uppercase text-[#707070]">Total Volume</div>
+          <div className="text-xl font-semibold text-[#3ecf8e] mt-1">
             {totalVolumeAll >= 1000 ? `${(totalVolumeAll / 1000).toFixed(1)}k` : Math.round(totalVolumeAll)}{' '}
-            <span className="text-xs font-semibold text-gray-400">{weightUnit}</span>
+            <span className="text-xs font-semibold text-[#8f8f8f]">{weightUnit}</span>
           </div>
         </div>
-        <div className="rounded-2xl bg-[#12151d] border border-white/8 p-4">
-          <div className="text-[10px] font-bold uppercase text-gray-500 flex items-center gap-1">
+        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4">
+          <div className="text-[10px] font-bold uppercase text-[#707070] flex items-center gap-1">
             <Flame className="w-3 h-3 text-amber-400" /> Streak
           </div>
-          <div className="text-xl font-extrabold text-amber-400 mt-1">
-            {weeklyStreak} <span className="text-xs font-semibold text-gray-400">wk</span>
+          <div className="text-xl font-semibold text-amber-400 mt-1">
+            {weeklyStreak} <span className="text-xs font-semibold text-[#8f8f8f]">wk</span>
           </div>
         </div>
       </div>
 
       {/* Muscle Distribution (Sets per Muscle Group) */}
       {workouts.length > 0 && (
-        <div className="rounded-2xl bg-[#12151d] border border-white/8 p-4 space-y-3">
+        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-400">
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#8f8f8f]">
               <Activity className="w-4 h-4 text-emerald-400" /> Muscle Distribution (Working Sets)
             </div>
-            <div className="flex gap-1 bg-[#0b0d12] p-0.5 rounded-lg border border-white/8">
+            <div className="flex gap-1 bg-[#121212] p-0.5 rounded-lg border border-[#2e2e2e]">
               {(['7d', '30d', 'all'] as const).map((r) => (
                 <button
                   key={r}
                   onClick={() => setMuscleRange(r)}
                   className={`px-2 py-0.5 rounded-md text-[10px] font-bold uppercase ${
-                    muscleRange === r ? 'bg-[#1780f5] text-white' : 'text-gray-400 hover:text-white'
+                    muscleRange === r ? 'bg-[#006239] text-[#ededed]' : 'text-[#8f8f8f] hover:text-[#ededed]'
                   }`}
                 >
                   {r}
@@ -129,18 +129,18 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
           </div>
 
           {muscleBreakdown.length === 0 ? (
-            <div className="text-xs text-gray-500 py-3 text-center">No working sets logged in this period.</div>
+            <div className="text-xs text-[#707070] py-3 text-center">No working sets logged in this period.</div>
           ) : (
             <div className="space-y-2">
               {muscleBreakdown.map((m) => (
                 <div key={m.muscle} className="space-y-1">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="text-gray-200 font-semibold">{m.muscle}</span>
-                    <span className="text-gray-400 font-mono">{m.sets} sets</span>
+                    <span className="text-[#ededed] font-semibold">{m.muscle}</span>
+                    <span className="text-[#8f8f8f] font-mono">{m.sets} sets</span>
                   </div>
-                  <div className="h-2 rounded-full bg-[#0b0d12] overflow-hidden">
+                  <div className="h-2 rounded-full bg-[#121212] overflow-hidden">
                     <div
-                      className="h-full rounded-full bg-gradient-to-r from-[#1780f5] to-emerald-400 transition-all"
+                      className="h-full rounded-full bg-[#3ecf8e] transition-all"
                       style={{ width: `${Math.min(100, (m.sets / maxMuscleSets) * 100)}%` }}
                     />
                   </div>
@@ -153,9 +153,9 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
 
       {/* Volume Progression Chart */}
       {chartData.length > 0 && (
-        <div className="rounded-2xl bg-[#12151d] border border-white/8 p-4">
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-gray-400 mb-3">
-            <TrendingUp className="w-4 h-4 text-[#1780f5]" /> Recent Session Volume ({weightUnit})
+        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4">
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#8f8f8f] mb-3">
+            <TrendingUp className="w-4 h-4 text-[#3ecf8e]" /> Recent Session Volume ({weightUnit})
           </div>
           <div className="h-44 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -165,13 +165,13 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
                 <Tooltip
                   cursor={{ fill: 'rgba(255,255,255,0.04)' }}
                   contentStyle={{
-                    backgroundColor: '#14171f',
-                    borderColor: 'rgba(255,255,255,0.1)',
+                    backgroundColor: '#1c1c1c',
+                    borderColor: '#2e2e2e',
                     borderRadius: '12px',
                     fontSize: '12px',
                   }}
                 />
-                <Bar dataKey="volume" fill="#1780f5" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="volume" fill="#3ecf8e" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -180,19 +180,19 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
 
       {/* Past Workouts List */}
       {workouts.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-white/12 bg-[#12151d]/50 p-10 text-center space-y-2">
+        <div className="rounded-lg border border-dashed border-[#333333] bg-[#1c1c1c]/50 p-10 text-center space-y-2">
           <Dumbbell className="w-8 h-8 text-gray-600 mx-auto" />
-          <p className="text-sm font-semibold text-gray-300">No completed workouts yet</p>
-          <p className="text-xs text-gray-500">Start a routine from the Workout tab to log your first session.</p>
+          <p className="text-sm font-semibold text-[#b4b4b4]">No completed workouts yet</p>
+          <p className="text-xs text-[#707070]">Start a routine from the Workout tab to log your first session.</p>
         </div>
       ) : (
         <div className="space-y-4">
           {workouts.map((w) => (
-            <div key={w.id} className="rounded-2xl bg-[#12151d] border border-white/8 p-4 space-y-3">
+            <div key={w.id} className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3">
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <h3 className="text-base font-bold text-white">{w.title}</h3>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-gray-400 mt-1">
+                  <h3 className="text-base font-bold text-[#ededed]">{w.title}</h3>
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-[#8f8f8f] mt-1">
                     <span className="flex items-center gap-1">
                       <Calendar className="w-3.5 h-3.5" />
                       {new Date(w.startedAt).toLocaleDateString('en-US', {
@@ -202,7 +202,7 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
                     <span className="flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5" /> {fmtMin(w.durationSec)}
                     </span>
-                    <span className="font-semibold text-gray-200">
+                    <span className="font-semibold text-[#ededed]">
                       {Math.round(w.totalVolume).toLocaleString()} {weightUnit}
                     </span>
                     {w.prs.length > 0 && (
@@ -215,15 +215,15 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
                 <button
                   onClick={() => onDeleteWorkout(w.id)}
                   title="Delete workout"
-                  className="p-1.5 rounded-lg text-gray-500 hover:text-red-400 hover:bg-red-500/10"
+                  className="p-1.5 rounded-lg text-[#707070] hover:text-red-400 hover:bg-red-500/10"
                 >
                   <Trash2 className="w-4 h-4" />
                 </button>
               </div>
 
-              {w.notes && <p className="text-xs text-gray-400 italic">"{w.notes}"</p>}
+              {w.notes && <p className="text-xs text-[#8f8f8f] italic">"{w.notes}"</p>}
 
-              <div className="space-y-1.5 pt-2 border-t border-white/6">
+              <div className="space-y-1.5 pt-2 border-t border-[#262626]">
                 {w.exercises.map((ex) => {
                   const done = ex.sets.filter((s) => s.completed);
                   if (done.length === 0) return null;
@@ -233,10 +233,10 @@ export const HistoryTab: React.FC<Props> = ({ workouts, allExercises, weightUnit
                   );
                   return (
                     <div key={ex.id} className="flex items-center justify-between text-xs">
-                      <span className="text-gray-200 font-medium truncate pr-2">
+                      <span className="text-[#ededed] font-medium truncate pr-2">
                         {done.length} × {exMap.get(ex.exerciseTemplateId)?.name || ex.exerciseTemplateId}
                       </span>
-                      <span className="text-gray-400 shrink-0 font-mono">
+                      <span className="text-[#8f8f8f] shrink-0 font-mono">
                         Best: {best.weight || 0}{weightUnit} × {best.reps || 0}
                       </span>
                     </div>

@@ -57,22 +57,22 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
-      <div className="w-full max-w-lg bg-[#14171f] border border-white/10 rounded-t-3xl sm:rounded-2xl shadow-2xl flex flex-col max-h-[88vh] overflow-hidden">
-        <div className="flex items-center justify-between px-5 py-4 border-b border-white/8">
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <Dumbbell className="w-4 h-4 text-[#1780f5]" />
+      <div className="w-full max-w-lg bg-[#1c1c1c] border border-[#2e2e2e] rounded-t-xl sm:rounded-lg shadow-xl shadow-black/60 flex flex-col max-h-[88vh] overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-4 border-b border-[#2e2e2e]">
+          <h2 className="text-base font-bold text-[#ededed] flex items-center gap-2">
+            <Dumbbell className="w-4 h-4 text-[#3ecf8e]" />
             {creating ? 'Create Custom Exercise' : 'Add Exercise'}
           </h2>
           <div className="flex items-center gap-2">
             {!creating && (
               <button
                 onClick={() => setCreating(true)}
-                className="text-xs font-semibold text-[#1780f5] hover:text-blue-400 px-2.5 py-1.5 rounded-lg bg-[#1780f5]/10"
+                className="text-xs font-semibold text-[#3ecf8e] hover:text-[#6ee7b7] px-2.5 py-1.5 rounded-lg bg-[#3ecf8e]/10"
               >
                 + Custom
               </button>
             )}
-            <button onClick={onClose} className="p-1.5 rounded-lg text-gray-400 hover:text-white hover:bg-white/10">
+            <button onClick={onClose} className="p-1.5 rounded-lg text-[#8f8f8f] hover:text-[#ededed] hover:bg-white/10">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -81,7 +81,7 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
         {creating ? (
           <form onSubmit={handleCreate} className="p-5 space-y-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-400 mb-1.5">Exercise Name</label>
+              <label className="block text-xs font-semibold text-[#8f8f8f] mb-1.5">Exercise Name</label>
               <input
                 type="text"
                 autoFocus
@@ -89,16 +89,16 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
                 placeholder="e.g. Cable Crossover High-to-Low"
-                className="w-full h-11 px-3.5 rounded-xl bg-[#0b0d12] border border-white/10 text-sm text-white focus:border-[#1780f5] outline-none"
+                className="w-full h-11 px-3.5 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] focus:border-[#3ecf8e] outline-none"
               />
             </div>
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1.5">Muscle Group</label>
+                <label className="block text-xs font-semibold text-[#8f8f8f] mb-1.5">Muscle Group</label>
                 <select
                   value={newMuscle}
                   onChange={(e) => setNewMuscle(e.target.value as MuscleGroup)}
-                  className="w-full h-11 px-3 rounded-xl bg-[#0b0d12] border border-white/10 text-sm text-white focus:border-[#1780f5] outline-none"
+                  className="w-full h-11 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] focus:border-[#3ecf8e] outline-none"
                 >
                   {MUSCLES.filter((m) => m !== 'All').map((m) => (
                     <option key={m} value={m}>{m}</option>
@@ -106,11 +106,11 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
                 </select>
               </div>
               <div>
-                <label className="block text-xs font-semibold text-gray-400 mb-1.5">Equipment</label>
+                <label className="block text-xs font-semibold text-[#8f8f8f] mb-1.5">Equipment</label>
                 <select
                   value={newEquip}
                   onChange={(e) => setNewEquip(e.target.value as Equipment)}
-                  className="w-full h-11 px-3 rounded-xl bg-[#0b0d12] border border-white/10 text-sm text-white focus:border-[#1780f5] outline-none"
+                  className="w-full h-11 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] focus:border-[#3ecf8e] outline-none"
                 >
                   {EQUIPMENTS.map((eq) => (
                     <option key={eq} value={eq}>{eq}</option>
@@ -122,13 +122,13 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
               <button
                 type="button"
                 onClick={() => setCreating(false)}
-                className="flex-1 h-11 rounded-xl bg-white/6 text-gray-300 text-sm font-semibold hover:bg-white/10"
+                className="flex-1 h-11 rounded-md bg-white/6 text-[#b4b4b4] text-sm font-semibold hover:bg-white/10"
               >
                 Back
               </button>
               <button
                 type="submit"
-                className="flex-1 h-11 rounded-xl bg-[#1780f5] text-white text-sm font-semibold hover:bg-blue-600"
+                className="flex-1 h-11 rounded-md bg-[#006239] text-[#ededed] text-sm font-semibold hover:bg-blue-600"
               >
                 Save & Add
               </button>
@@ -136,16 +136,16 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
           </form>
         ) : (
           <>
-            <div className="p-4 space-y-3 border-b border-white/6">
+            <div className="p-4 space-y-3 border-b border-[#262626]">
               <div className="relative">
-                <Search className="w-4 h-4 text-gray-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                <Search className="w-4 h-4 text-[#707070] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   autoFocus
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search exercise, muscle, or equipment..."
-                  className="w-full h-10 pl-10 pr-4 rounded-xl bg-[#0b0d12] border border-white/10 text-sm text-white placeholder-gray-500 focus:border-[#1780f5] outline-none"
+                  className="w-full h-10 pl-10 pr-4 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] placeholder-gray-500 focus:border-[#3ecf8e] outline-none"
                 />
               </div>
               <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
@@ -155,8 +155,8 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
                     onClick={() => setMuscle(m)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
                       muscle === m
-                        ? 'bg-[#1780f5] text-white'
-                        : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+                        ? 'bg-[#006239] text-[#ededed]'
+                        : 'bg-white/5 text-[#8f8f8f] hover:bg-white/10 hover:text-[#ededed]'
                     }`}
                   >
                     {m}
@@ -165,21 +165,21 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-white/5">
+            <div className="flex-1 overflow-y-auto divide-y divide-[#262626]">
               {previewEx && (
-                <div className="p-4 bg-[#0e1118] border-b border-white/10 space-y-3">
+                <div className="p-4 bg-[#171717] border-b border-[#2e2e2e] space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-sm font-bold text-white">{previewEx.name}</div>
-                      <div className="text-xs text-gray-400">{previewEx.muscleGroup} · {previewEx.equipment}</div>
+                      <div className="text-sm font-bold text-[#ededed]">{previewEx.name}</div>
+                      <div className="text-xs text-[#8f8f8f]">{previewEx.muscleGroup} · {previewEx.equipment}</div>
                     </div>
-                    <button onClick={() => setPreviewEx(null)} className="text-gray-400 hover:text-white p-1">
+                    <button onClick={() => setPreviewEx(null)} className="text-[#8f8f8f] hover:text-[#ededed] p-1">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
                   <ExerciseMedia images={previewEx.images} name={previewEx.name} size="hero" />
                   {previewEx.instructions && previewEx.instructions.length > 0 && (
-                    <ol className="text-xs text-gray-300 space-y-1 list-decimal list-inside max-h-28 overflow-y-auto">
+                    <ol className="text-xs text-[#b4b4b4] space-y-1 list-decimal list-inside max-h-28 overflow-y-auto">
                       {previewEx.instructions.slice(0, 5).map((step, i) => (
                         <li key={i}>{step}</li>
                       ))}
@@ -187,7 +187,7 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
                   )}
                   <button
                     onClick={() => onSelect(previewEx)}
-                    className="w-full h-9 rounded-xl bg-[#1780f5] hover:bg-blue-600 text-white text-xs font-bold"
+                    className="w-full h-9 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-[#ededed] text-xs font-bold"
                   >
                     + Add "{previewEx.name}"
                   </button>
@@ -195,14 +195,14 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
               )}
 
               {filtered.length === 0 ? (
-                <div className="p-8 text-center text-sm text-gray-500">
+                <div className="p-8 text-center text-sm text-[#707070]">
                   No exercises found.
                   <button
                     onClick={() => {
                       setNewName(query);
                       setCreating(true);
                     }}
-                    className="block mx-auto mt-3 px-4 py-2 rounded-xl bg-[#1780f5]/15 text-[#1780f5] font-semibold"
+                    className="block mx-auto mt-3 px-4 py-2 rounded-md bg-[#3ecf8e]/12 text-[#3ecf8e] font-semibold"
                   >
                     + Create "{query || 'Custom Exercise'}"
                   </button>
@@ -220,7 +220,7 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
                       >
                         <ExerciseMedia images={ex.images} name={ex.name} size="thumb" />
                         <div className="min-w-0">
-                          <div className="text-sm font-semibold text-white flex items-center gap-2 truncate">
+                          <div className="text-sm font-semibold text-[#ededed] flex items-center gap-2 truncate">
                             <span className="truncate">{ex.name}</span>
                             {ex.isCustom && (
                               <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold shrink-0">
@@ -228,7 +228,7 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
                               </span>
                             )}
                           </div>
-                          <div className="text-xs text-gray-400 mt-0.5">
+                          <div className="text-xs text-[#8f8f8f] mt-0.5">
                             {ex.muscleGroup} · {ex.equipment}
                           </div>
                         </div>
@@ -238,7 +238,7 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
                           <button
                             onClick={() => setPreviewEx(ex)}
                             title="Preview movement demo"
-                            className="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-white/10"
+                            className="p-2 rounded-lg text-[#8f8f8f] hover:text-[#ededed] hover:bg-white/10"
                           >
                             <Eye className="w-4 h-4" />
                           </button>
@@ -246,7 +246,7 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
                         <button
                           onClick={() => onSelect(ex)}
                           title="Add exercise"
-                          className="p-2 rounded-lg text-[#1780f5] hover:bg-[#1780f5]/15"
+                          className="p-2 rounded-lg text-[#3ecf8e] hover:bg-[#3ecf8e]/12"
                         >
                           <Plus className="w-4 h-4" />
                         </button>
@@ -256,7 +256,7 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
                   {filtered.length > limit && (
                     <button
                       onClick={() => setLimit((l) => l + 80)}
-                      className="w-full py-3 text-xs font-bold text-[#3b9eff] hover:bg-white/5"
+                      className="w-full py-3 text-xs font-bold text-[#3ecf8e] hover:bg-white/5"
                     >
                       Show more ({filtered.length - limit} remaining)
                     </button>

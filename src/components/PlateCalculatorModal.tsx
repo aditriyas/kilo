@@ -14,22 +14,22 @@ interface PlateDef {
 }
 
 const KG_PLATES: PlateDef[] = [
-  { weight: 25, color: 'bg-red-500 text-white', height: 'h-20' },
-  { weight: 20, color: 'bg-blue-500 text-white', height: 'h-20' },
+  { weight: 25, color: 'bg-red-500 text-[#ededed]', height: 'h-20' },
+  { weight: 20, color: 'bg-blue-500 text-[#ededed]', height: 'h-20' },
   { weight: 15, color: 'bg-yellow-400 text-black', height: 'h-16' },
-  { weight: 10, color: 'bg-emerald-500 text-white', height: 'h-14' },
+  { weight: 10, color: 'bg-emerald-500 text-[#ededed]', height: 'h-14' },
   { weight: 5, color: 'bg-gray-100 text-black', height: 'h-12' },
-  { weight: 2.5, color: 'bg-zinc-700 text-white', height: 'h-10' },
-  { weight: 1.25, color: 'bg-zinc-500 text-white', height: 'h-8' },
+  { weight: 2.5, color: 'bg-zinc-700 text-[#ededed]', height: 'h-10' },
+  { weight: 1.25, color: 'bg-zinc-500 text-[#ededed]', height: 'h-8' },
 ];
 
 const LBS_PLATES: PlateDef[] = [
-  { weight: 45, color: 'bg-blue-500 text-white', height: 'h-20' },
+  { weight: 45, color: 'bg-blue-500 text-[#ededed]', height: 'h-20' },
   { weight: 35, color: 'bg-yellow-400 text-black', height: 'h-16' },
-  { weight: 25, color: 'bg-emerald-500 text-white', height: 'h-14' },
+  { weight: 25, color: 'bg-emerald-500 text-[#ededed]', height: 'h-14' },
   { weight: 10, color: 'bg-gray-100 text-black', height: 'h-12' },
-  { weight: 5, color: 'bg-zinc-700 text-white', height: 'h-10' },
-  { weight: 2.5, color: 'bg-zinc-500 text-white', height: 'h-8' },
+  { weight: 5, color: 'bg-zinc-700 text-[#ededed]', height: 'h-10' },
+  { weight: 2.5, color: 'bg-zinc-500 text-[#ededed]', height: 'h-8' },
 ];
 
 export const PlateCalculatorModal: React.FC<Props> = ({ weightUnit, initialWeight, onClose }) => {
@@ -62,19 +62,19 @@ export const PlateCalculatorModal: React.FC<Props> = ({ weightUnit, initialWeigh
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-      <div className="w-full max-w-md rounded-2xl bg-[#14171f] border border-white/10 p-5 space-y-5 shadow-2xl">
+      <div className="w-full max-w-md rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-5 shadow-xl shadow-black/60">
         <div className="flex items-center justify-between">
-          <h2 className="text-base font-bold text-white flex items-center gap-2">
-            <Calculator className="w-4 h-4 text-[#1780f5]" /> Barbell Plate Calculator
+          <h2 className="text-base font-bold text-[#ededed] flex items-center gap-2">
+            <Calculator className="w-4 h-4 text-[#3ecf8e]" /> Barbell Plate Calculator
           </h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-white">
+          <button onClick={onClose} className="text-[#8f8f8f] hover:text-[#ededed]">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1">
+            <label className="block text-[10px] font-bold uppercase text-[#8f8f8f] mb-1">
               Target Weight ({weightUnit})
             </label>
             <input
@@ -82,17 +82,17 @@ export const PlateCalculatorModal: React.FC<Props> = ({ weightUnit, initialWeigh
               step="any"
               value={target}
               onChange={(e) => setTarget(e.target.value)}
-              className="w-full h-11 px-3 rounded-xl bg-[#0b0d12] border border-white/10 text-base font-extrabold text-white outline-none focus:border-[#1780f5]"
+              className="w-full h-11 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-base font-semibold text-[#ededed] outline-none focus:border-[#3ecf8e]"
             />
           </div>
           <div>
-            <label className="block text-[10px] font-bold uppercase text-gray-400 mb-1">
+            <label className="block text-[10px] font-bold uppercase text-[#8f8f8f] mb-1">
               Bar Weight ({weightUnit})
             </label>
             <select
               value={barWeight}
               onChange={(e) => setBarWeight(Number(e.target.value))}
-              className="w-full h-11 px-3 rounded-xl bg-[#0b0d12] border border-white/10 text-sm font-bold text-white outline-none"
+              className="w-full h-11 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm font-bold text-[#ededed] outline-none"
             >
               {weightUnit === 'kg' ? (
                 <>
@@ -114,8 +114,8 @@ export const PlateCalculatorModal: React.FC<Props> = ({ weightUnit, initialWeigh
         </div>
 
         {/* Visual Barbell Sleeve (One Side) */}
-        <div className="rounded-xl bg-[#0b0d12] border border-white/6 p-4 space-y-3">
-          <div className="text-[10px] font-bold uppercase text-gray-400 text-center">
+        <div className="rounded-md bg-[#121212] border border-[#262626] p-4 space-y-3">
+          <div className="text-[10px] font-bold uppercase text-[#8f8f8f] text-center">
             Plates Per Side ({achieved} {weightUnit} total)
           </div>
 
@@ -123,13 +123,13 @@ export const PlateCalculatorModal: React.FC<Props> = ({ weightUnit, initialWeigh
             <div className="h-2.5 w-10 bg-zinc-500 rounded-l" />
             <div className="h-5 w-2 bg-zinc-400 rounded-sm" />
             {perSide.length === 0 ? (
-              <div className="px-4 text-xs text-gray-500">Empty bar</div>
+              <div className="px-4 text-xs text-[#707070]">Empty bar</div>
             ) : (
               <div className="flex items-center gap-1 px-1">
                 {perSide.map((p, idx) => (
                   <div
                     key={idx}
-                    className={`${p.height} w-7 rounded-md ${p.color} flex items-center justify-center text-[10px] font-extrabold shadow-md`}
+                    className={`${p.height} w-7 rounded-md ${p.color} flex items-center justify-center text-[10px] font-semibold shadow-md`}
                   >
                     {p.weight}
                   </div>
@@ -144,7 +144,7 @@ export const PlateCalculatorModal: React.FC<Props> = ({ weightUnit, initialWeigh
               {groupedCounts.map(([w, count]) => (
                 <span
                   key={w}
-                  className="px-2.5 py-1 rounded-lg bg-white/8 text-xs font-bold text-gray-200"
+                  className="px-2.5 py-1 rounded-lg bg-white/8 text-xs font-bold text-[#ededed]"
                 >
                   {count} × {w}{weightUnit}
                 </span>
