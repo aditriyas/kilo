@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Signing in to Kilo...</title>
+    <style>
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #121212;
+        color: #ededed;
+        font-family: -apple-system, BlinkMacSystemFont, 'Inter', sans-serif;
+        text-align: center;
+        padding: 24px;
+      }
+      .card {
+        background: #171717;
+        border: 1px solid #2e2e2e;
+        border-radius: 12px;
+        padding: 24px;
+        max-width: 340px;
+        width: 100%;
+      }
+      .btn {
+        display: inline-block;
+        margin-top: 14px;
+        padding: 10px 18px;
+        border-radius: 8px;
+        background: #006239;
+        border: 1px solid rgba(62, 207, 142, 0.45);
+        color: #ededed;
+        text-decoration: none;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      p { color: #8f8f8f; font-size: 13px; margin: 8px 0 0; }
+    </style>
+  </head>
+  <body>
+    <div class="card">
+      <strong>Returning to Kilo...</strong>
+      <p id="status">Completing sign-in securely.</p>
+      <a id="openBtn" class="btn" href="#" style="display:none">Open Kilo App</a>
+    </div>
+    <script>
+      (function () {
+        var params = new URLSearchParams(window.location.search);
+        var target = params.get('to') || 'kilo://auth/callback';
+        // Preserve any OAuth code or hash tokens from Supabase
+        var code = params.get('code');
+        var hash = window.location.hash || '';
+        var finalUrl = target;
+        if (code) {
+          finalUrl += (finalUrl.indexOf('?') === -1 ? '?' : '&') + 'code=' + encodeURIComponent(code);
+        }
+        if (hash) {
+          finalUrl += hash;
+        }
+        var btn = document.getElementById('openBtn');
+        btn.href = finalUrl;
+        btn.style.display = 'inline-block';
+        window.location.replace(finalUrl);
+      })();
+    </script>
+  </body>
+</html>
