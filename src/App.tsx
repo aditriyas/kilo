@@ -24,6 +24,7 @@ import { ProfileSettingsTab } from './components/ProfileSettingsTab';
 import { ActiveWorkoutView } from './components/ActiveWorkoutView';
 import { ActiveYogaView } from './components/ActiveYogaView';
 import { QuickYogaLogModal } from './components/QuickYogaLogModal';
+import { WorkoutSummaryModal } from './components/WorkoutSummaryModal';
 import { RoutineEditorModal } from './components/RoutineEditorModal';
 import { AuthModal } from './components/AuthModal';
 import { SEED_YOGA_FOLDERS, SEED_YOGA_ROUTINES, isYogaSession } from './data/yoga';
@@ -111,6 +112,7 @@ export default function App() {
   }, [route]);
   const [workoutMinimized, setWorkoutMinimized] = useState(false);
   const [quickYogaOpen, setQuickYogaOpen] = useState(false);
+  const [summaryWorkout, setSummaryWorkout] = useState<CompletedWorkout | null>(null);
   const [editingRoutine, setEditingRoutine] = useState<{
     open: boolean;
     routine: Routine | null;
@@ -449,6 +451,7 @@ export default function App() {
       };
     });
     setWorkoutMinimized(false);
+    setSummaryWorkout(completed);
     navigate('history');
   };
 
@@ -612,6 +615,7 @@ export default function App() {
               weightUnit={state.preferences.weightUnit}
               selectedWorkoutId={route.workoutId}
               onSelectWorkout={(id) => navigate('history', id)}
+              onOpenSummary={(w) => setSummaryWorkout(w)}
               onDeleteWorkout={(id) => {
                 if (user) deleteCloudRow('workouts', scopeIdForUser(user.id, id));
                 setState((prev) => ({ ...prev, workouts: prev.workouts.filter((w) => w.id !== id) }));
@@ -796,6 +800,17 @@ export default function App() {
           onCreateCustomExercise={addCustomExercise}
         />
       )}
+      {/* Post-Workout Celebration & Summary Card Modal */}
+      {summaryWorkout && (
+        <WorkoutSummaryModal
+          workout={summaryWorkout}
+          allWorkouts={state.workouts}
+          allExercises={allExercises}
+          weightUnit={state.preferences.weightUnit}
+          onClose={() => setSummaryWorkout(null)}
+        />
+      )}
+
       {/* Email / Password & Google Auth Modal */}
       {showAuthModal && (
         <AuthModal

@@ -17,6 +17,7 @@ interface Props {
   weightUnit: 'kg' | 'lbs';
   selectedWorkoutId: string | null;
   onSelectWorkout: (id: string | null) => void;
+  onOpenSummary?: (workout: CompletedWorkout) => void;
   onDeleteWorkout: (id: string) => void;
 }
 
@@ -44,6 +45,7 @@ export const HistoryTab: React.FC<Props> = ({
   weightUnit,
   selectedWorkoutId,
   onSelectWorkout,
+  onOpenSummary,
   onDeleteWorkout,
 }) => {
   const [activityFilter, setActivityFilter] = useState<'all' | 'strength' | 'yoga'>('all');
@@ -336,15 +338,25 @@ export const HistoryTab: React.FC<Props> = ({
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to History
           </button>
-          <button
-            onClick={() => {
-              onDeleteWorkout(w.id);
-              onSelectWorkout(null);
-            }}
-            className="h-8 px-2.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-xs font-medium text-red-400 flex items-center gap-1.5 transition-colors"
-          >
-            <Trash2 className="w-3.5 h-3.5" /> Delete Session
-          </button>
+          <div className="flex items-center gap-2">
+            {onOpenSummary && (
+              <button
+                onClick={() => onOpenSummary(w)}
+                className="h-8 px-2.5 rounded-md bg-[#006239]/35 hover:bg-[#006239]/55 border border-[#3ecf8e]/40 text-xs font-medium text-[#3ecf8e] flex items-center gap-1.5 transition-colors"
+              >
+                <Award className="w-3.5 h-3.5" /> Summary Card
+              </button>
+            )}
+            <button
+              onClick={() => {
+                onDeleteWorkout(w.id);
+                onSelectWorkout(null);
+              }}
+              className="h-8 px-2.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-xs font-medium text-red-400 flex items-center gap-1.5 transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" /> Delete Session
+            </button>
+          </div>
         </div>
 
         <div>

@@ -1,0 +1,449 @@
+import React, { useMemo, useState } from 'react';
+import {
+  Trophy,
+  Flame,
+  TrendingUp,
+  TrendingDown,
+  Minus,
+  Check,
+  Copy,
+  X,
+  Sparkles,
+  Award,
+} from 'lucide-react';
+import type { CompletedWorkout, ExerciseTemplate } from '../types';
+import { isYogaSession } from '../data/yoga';
+
+interface Props {
+  workout: CompletedWorkout;
+  allWorkouts: CompletedWorkout[];
+  allExercises: ExerciseTemplate[];
+  weightUnit: 'kg' | 'lbs';
+  onClose: () => void;
+}
+
+interface VolumeComparison {
+  emoji: string;
+  label: string;
+  weightKg: number;
+  fact: string;
+}
+
+const VOLUME_OBJECTS: VolumeComparison[] = [
+  { emoji: '🎹', label: 'Grand Piano', weightKg: 350, fact: 'Concert grand piano' },
+  { emoji: '🐻', label: 'Grizzly Bear', weightKg: 500, fact: 'Full-grown male grizzly' },
+  { emoji: '🚗', label: 'Compact Car', weightKg: 1300, fact: 'Standard hatchback car' },
+  { emoji: '🦏', label: 'White Rhinoceros', weightKg: 2300, fact: 'Adult white rhino' },
+  { emoji: '🦛', label: 'Hippopotamus', weightKg: 3500, fact: 'Adult river hippo' },
+  { emoji: '🐘', label: 'African Elephant', weightKg: 6000, fact: 'Largest land mammal on Earth' },
+  { emoji: '🚌', label: 'School Bus', weightKg: 11000, fact: 'Full-size yellow school bus' },
+  { emoji: '🚒', label: 'Fire Truck', weightKg: 18000, fact: 'Loaded pumper fire engine' },
+  { emoji: '🐋', label: 'Humpback Whale', weightKg: 30000, fact: 'Adult humpback whale' },
+];
+
+function pickVolumeEquivalent(volumeKg: number): { obj: VolumeComparison; ratio: number } {
+  if (volumeKg <= 0) return { obj: VOLUME_OBJECTS[0], ratio: 0 };
+  // Pick the object closest in magnitude (so multiplier is nicely around 0.8x - 2.5x)
+  let best = VOLUME_OBJECTS[0];
+  let bestDiff = Infinity;
+  for (const obj of VOLUME_OBJECTS) {
+    const ratio = volumeKg / obj.weightKg;
+    const score = Math.abs(Math.log2(Math.max(0.1, ratio / 1.15)));
+    if (score < bestDiff) {
+      bestDiff = score;
+      best = obj;
+    }
+  }
+  return { obj: best, ratio: volumeKg / best.weightKg };
+}
+
+function getWeekStartKey(d: Date): string {
+  const copy = new Date(d);
+  const day = copy.getDay();
+  const diff = copy.getDate() - day + (day === 0 ? -6 : 1);
+  copy.setDate(diff);
+  return `${copy.getFullYear()}-${String(copy.getMonth() + 1).padStart(2, '0')}-${String(copy.getDate()).padStart(2, '0')}`;
+}
+
+function fmtDur(sec: number): string {
+  const m = Math.max(1, Math.round(sec / 60));
+  if (m >= 60) return `${Math.floor(m / 60)}h ${m % 60}m`;
+  return `${m}m`;
+}
+
+export const WorkoutSummaryModal: React.FC<Props> = ({
+  workout,
+  allWorkouts,
+  weightUnit,
+  onClose,
+}) => {
+  const [copied, setCopied] = useState(false);
+  const yoga = isYogaSession(workout);
+
+  const totalReps = useMemo(() => {
+    let reps = 0;
+    for (const ex of workout.exercises) {
+      for (const s of ex.sets) {
+        if (s.completed && s.type !== 'warmup') {
+          reps += Number(s.reps) || 0;
+        }
+      }
+    }
+    return reps;
+  }, [workout]);
+
+  // Ensure current workout is included in history calculations
+  const historyWithCurrent = useMemo(() => {
+    const exists = allWorkouts.some((w) => w.id === workout.id);
+    return exists ? allWorkouts : [workout, ...allWorkouts];
+  }, [allWorkouts, workout]);
+
+  const workoutNumber = useMemo(() => {
+    const sameType = historyWithCurrent.filter((w) => isYogaSession(w) === yoga);
+    const sorted = [...sameType].sort(
+      (a, b) => new Date(a.startedAt).getTime() - new Date(b.startedAt).getTime()
+    );
+    const idx = sorted.findIndex((w) => w.id === workout.id);
+    return idx >= 0 ? idx + 1 : sameType.length;
+  }, [historyWithCurrent, workout.id, yoga]);
+
+  // Previous comparable session (same title first, otherwise most recent of same type before this one)
+  const prevComparison = useMemo(() => {
+    const curMs = new Date(workout.startedAt).getTime();
+    const older = historyWithCurrent
+      .filter((w) => w.id !== workout.id && isYogaSession(w) === yoga && new Date(w.startedAt).getTime() <= curMs)
+      .sort((a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime());
+
+    const sameTitle = older.find((w) => w.title.trim().toLowerCase() === workout.title.trim().toLowerCase());
+    const prev = sameTitle || older[0] || null;
+    if (!prev) return null;
+
+    const volDiff = Math.round(workout.totalVolume - prev.totalVolume);
+    const volPct = prev.totalVolume > 0 ? Math.round((volDiff / prev.totalVolume) * 1000) / 10 : null;
+    const setDiff = workout.totalSets - prev.totalSets;
+    const durDiffMin = Math.round((workout.durationSec - prev.durationSec) / 60);
+
+    return {
+      prevTitle: prev.title,
+      prevDate: new Date(prev.startedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      sameRoutine: Boolean(sameTitle),
+      volDiff,
+      volPct,
+      setDiff,
+      durDiffMin,
+    };
+  }, [historyWithCurrent, workout, yoga]);
+
+  // Consistency: weekly streak + 7-day Mon-Sun strip + this week / month count
+  const consistency = useMemo(() => {
+    const weeks = new Set(historyWithCurrent.map((w) => getWeekStartKey(new Date(w.startedAt))));
+    let streak = 0;
+    const cursor = new Date();
+    if (!weeks.has(getWeekStartKey(cursor))) {
+      cursor.setDate(cursor.getDate() - 7);
+    }
+    while (weeks.has(getWeekStartKey(cursor))) {
+      streak++;
+      cursor.setDate(cursor.getDate() - 7);
+    }
+
+    const now = new Date();
+    const weekStart = new Date(now);
+    const day = weekStart.getDay();
+    weekStart.setDate(weekStart.getDate() - day + (day === 0 ? -6 : 1));
+    weekStart.setHours(0, 0, 0, 0);
+
+    const activeDayKeys = new Set(
+      historyWithCurrent.map((w) => {
+        const d = new Date(w.startedAt);
+        return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      })
+    );
+
+    const weekDays = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((label, i) => {
+      const d = new Date(weekStart);
+      d.setDate(weekStart.getDate() + i);
+      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+      const isToday =
+        d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+      return { label, done: activeDayKeys.has(key), isToday };
+    });
+
+    const thisWeekCount = historyWithCurrent.filter(
+      (w) => new Date(w.startedAt).getTime() >= weekStart.getTime()
+    ).length;
+
+    const thisMonthCount = historyWithCurrent.filter((w) => {
+      const d = new Date(w.startedAt);
+      return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
+    }).length;
+
+    return { streak, weekDays, thisWeekCount, thisMonthCount };
+  }, [historyWithCurrent]);
+
+  // Volume comparison in kg
+  const volumeKg = weightUnit === 'lbs' ? workout.totalVolume / 2.20462 : workout.totalVolume;
+  const volEquiv = useMemo(() => pickVolumeEquivalent(volumeKg), [volumeKg]);
+
+  const handleCopySummary = async () => {
+    const lines = [
+      `Kilo — ${workout.title} (#${workoutNumber})`,
+      yoga
+        ? `Duration: ${fmtDur(workout.durationSec)} · ${workout.exercises.length} poses · ${workout.yogaStyle || 'Yoga'}`
+        : `Volume: ${Math.round(workout.totalVolume).toLocaleString()} ${weightUnit} (${volEquiv.ratio.toFixed(1)}× ${volEquiv.obj.label} ${volEquiv.obj.emoji})`,
+      !yoga ? `Sets: ${workout.totalSets} · Reps: ${totalReps} · Duration: ${fmtDur(workout.durationSec)}` : '',
+      `Streak: ${consistency.streak} week${consistency.streak === 1 ? '' : 's'} 🔥 (${consistency.thisWeekCount} sessions this week)`,
+      workout.prs.length > 0 ? `PRs: ${workout.prs.length} new personal record(s) 🏆` : '',
+    ].filter(Boolean);
+    try {
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {}
+  };
+
+  const renderDelta = (val: number, suffix: string, pct?: number | null) => {
+    if (val === 0) {
+      return (
+        <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#8f8f8f]">
+          <Minus className="w-3 h-3" /> Same
+        </span>
+      );
+    }
+    const positive = val > 0;
+    return (
+      <span
+        className={`inline-flex items-center gap-1 text-[11px] font-mono font-medium ${
+          positive ? 'text-[#3ecf8e]' : 'text-red-400'
+        }`}
+      >
+        {positive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
+        {positive ? '+' : ''}
+        {val.toLocaleString()}
+        {suffix}
+        {pct !== undefined && pct !== null ? ` (${positive ? '+' : ''}${pct}%)` : ''}
+      </span>
+    );
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
+      <div className="w-full max-w-md rounded-xl bg-[#171717] border border-[#2e2e2e] overflow-hidden shadow-2xl shadow-black/70 max-h-[92vh] flex flex-col">
+        {/* Top Celebration Header */}
+        <div className="px-5 py-4 border-b border-[#2e2e2e] flex items-start justify-between gap-3 bg-[#1a1a1a]">
+          <div className="space-y-1 min-w-0">
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#006239]/35 border border-[#3ecf8e]/40 text-[10px] font-mono uppercase tracking-wider text-[#3ecf8e]">
+              {yoga ? <Sparkles className="w-3 h-3" /> : <Award className="w-3 h-3" />}
+              {yoga ? `Yoga Session #${workoutNumber}` : `Workout #${workoutNumber} Complete`}
+            </div>
+            <h2 className="text-base font-semibold text-[#ededed] truncate">{workout.title}</h2>
+            <div className="text-[11px] font-mono text-[#707070]">
+              {new Date(workout.startedAt).toLocaleDateString('en-US', {
+                weekday: 'short',
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })}
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-md text-[#707070] hover:text-[#ededed] hover:bg-[#262626] shrink-0"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {/* Scrollable Summary Body */}
+        <div className="p-5 space-y-4 overflow-y-auto">
+          {/* 1. Core Metrics Grid */}
+          <div className="grid grid-cols-2 gap-2.5">
+            {yoga ? (
+              <>
+                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Duration</div>
+                  <div className="text-lg font-semibold font-mono text-[#3ecf8e] mt-0.5">
+                    {fmtDur(workout.durationSec)}
+                  </div>
+                </div>
+                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Poses</div>
+                  <div className="text-lg font-semibold font-mono text-[#ededed] mt-0.5">
+                    {workout.exercises.length}
+                  </div>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Total Volume</div>
+                  <div className="text-lg font-semibold font-mono text-[#3ecf8e] mt-0.5">
+                    {Math.round(workout.totalVolume).toLocaleString()}
+                    <span className="text-xs font-normal text-[#8f8f8f] ml-1">{weightUnit}</span>
+                  </div>
+                </div>
+                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Duration</div>
+                  <div className="text-lg font-semibold font-mono text-[#ededed] mt-0.5">
+                    {fmtDur(workout.durationSec)}
+                  </div>
+                </div>
+                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Total Sets</div>
+                  <div className="text-lg font-semibold font-mono text-[#ededed] mt-0.5">{workout.totalSets}</div>
+                </div>
+                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Total Reps</div>
+                  <div className="text-lg font-semibold font-mono text-[#ededed] mt-0.5">
+                    {totalReps.toLocaleString()}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* 2. Fun Volume Equivalent Card (African Elephant, School Bus, etc.) */}
+          {!yoga && workout.totalVolume > 0 && (
+            <div className="rounded-lg bg-[#1c1c1c] border border-[#3ecf8e]/30 p-3.5 flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-lg bg-[#006239]/30 border border-[#3ecf8e]/35 flex items-center justify-center text-2xl shrink-0">
+                {volEquiv.obj.emoji}
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#3ecf8e]">
+                  Heavy Lifting Milestone
+                </div>
+                <div className="text-xs text-[#ededed] mt-0.5 leading-snug">
+                  You lifted the equivalent of{' '}
+                  <span className="font-semibold font-mono text-[#3ecf8e]">
+                    {volEquiv.ratio >= 10 ? Math.round(volEquiv.ratio) : volEquiv.ratio.toFixed(1)}×
+                  </span>{' '}
+                  <span className="font-semibold">{volEquiv.obj.label}</span>!
+                </div>
+                <div className="text-[11px] text-[#707070] mt-0.5">{volEquiv.obj.fact}</div>
+              </div>
+            </div>
+          )}
+
+          {yoga && (
+            <div className="rounded-lg bg-[#1c1c1c] border border-[#3ecf8e]/30 p-3.5 flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-lg bg-[#006239]/30 border border-[#3ecf8e]/35 flex items-center justify-center text-2xl shrink-0">
+                🧘
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[#3ecf8e]">
+                  Mindful Practice
+                </div>
+                <div className="text-xs text-[#ededed] mt-0.5 leading-snug">
+                  ~<span className="font-semibold font-mono text-[#3ecf8e]">{Math.max(12, Math.round((workout.durationSec / 60) * 12))}</span>{' '}
+                  deep, calm breaths completed in this session.
+                </div>
+                <div className="text-[11px] text-[#707070] mt-0.5">
+                  Style: {workout.yogaStyle || 'Yoga & Mobility'}
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 3. Comparison vs Previous Session */}
+          {prevComparison && (
+            <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[#8f8f8f]">
+                  vs {prevComparison.sameRoutine ? 'Last' : 'Previous'} ({prevComparison.prevDate})
+                </span>
+                <span className="text-[11px] text-[#707070] truncate max-w-[160px]">{prevComparison.prevTitle}</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 pt-1 border-t border-[#262626]">
+                {!yoga && (
+                  <div>
+                    <div className="text-[10px] text-[#707070]">Volume</div>
+                    <div className="mt-0.5">{renderDelta(prevComparison.volDiff, ` ${weightUnit}`, prevComparison.volPct)}</div>
+                  </div>
+                )}
+                <div>
+                  <div className="text-[10px] text-[#707070]">{yoga ? 'Poses' : 'Sets'}</div>
+                  <div className="mt-0.5">{renderDelta(prevComparison.setDiff, '')}</div>
+                </div>
+                <div>
+                  <div className="text-[10px] text-[#707070]">Duration</div>
+                  <div className="mt-0.5">{renderDelta(prevComparison.durDiffMin, 'm')}</div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* 4. Consistency & Streak Card */}
+          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <Flame className="w-4 h-4 text-amber-400" />
+                <div>
+                  <div className="text-xs font-semibold text-[#ededed]">
+                    {consistency.streak} Week Streak
+                  </div>
+                  <div className="text-[11px] text-[#707070] font-mono">
+                    {consistency.thisWeekCount} this week · {consistency.thisMonthCount} this month
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-7 gap-1.5">
+              {consistency.weekDays.map((d, i) => (
+                <div key={i} className="flex flex-col items-center gap-1">
+                  <div
+                    className={`w-7 h-7 rounded-md flex items-center justify-center text-[11px] font-mono border ${
+                      d.done
+                        ? 'bg-[#006239] border-[#3ecf8e]/50 text-[#3ecf8e]'
+                        : d.isToday
+                        ? 'bg-[#232323] border-[#3e3e3e] text-[#ededed]'
+                        : 'bg-[#141414] border-[#242424] text-[#606060]'
+                    }`}
+                  >
+                    {d.done ? <Check className="w-3.5 h-3.5" /> : d.label}
+                  </div>
+                  <span className="text-[9px] font-mono text-[#606060]">{d.label}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* 5. Personal Records (PRs) */}
+          {workout.prs.length > 0 && (
+            <div className="rounded-lg bg-amber-500/10 border border-amber-500/25 p-3.5 space-y-1.5">
+              <div className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
+                <Trophy className="w-3.5 h-3.5" /> {workout.prs.length} New Personal Record{workout.prs.length > 1 ? 's' : ''}!
+              </div>
+              {workout.prs.slice(0, 4).map((pr, idx) => (
+                <div key={idx} className="text-xs text-[#ededed] font-mono flex items-center justify-between gap-2">
+                  <span className="truncate">{pr.exerciseName}</span>
+                  <span className="text-amber-300 font-semibold shrink-0">
+                    {pr.value} {weightUnit} ({pr.type.toUpperCase()})
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {/* Footer Actions */}
+        <div className="px-5 py-3.5 border-t border-[#2e2e2e] flex items-center gap-2 bg-[#1a1a1a]">
+          <button
+            onClick={handleCopySummary}
+            className="h-9 px-3.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-medium text-[#b4b4b4] hover:text-[#ededed] flex items-center gap-1.5 transition-colors"
+          >
+            {copied ? <Check className="w-3.5 h-3.5 text-[#3ecf8e]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? 'Copied!' : 'Copy Summary'}
+          </button>
+          <button
+            onClick={onClose}
+            className="flex-1 h-9 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-semibold text-[#ededed] transition-colors"
+          >
+            Done
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
