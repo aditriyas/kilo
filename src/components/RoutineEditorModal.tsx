@@ -1,9 +1,10 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Trash2, X, Clock, Sparkles, Dumbbell, GripVertical, ChevronUp, ChevronDown } from 'lucide-react';
+import { Plus, Trash2, X, Clock, Sparkles, Dumbbell, GripVertical, ChevronUp, ChevronDown, ArrowUpDown, Check } from 'lucide-react';
 import type { ExerciseTemplate, Routine, RoutineExercise, RoutineFolder, SessionType, SetType, YogaStyle } from '../types';
 import { YOGA_STYLES, isYogaSession } from '../data/yoga';
 import { uid } from '../lib/store';
 import { ExercisePickerModal } from './ExercisePickerModal';
+import { ExerciseMedia } from './ExerciseMedia';
 
 interface Props {
   initialRoutine: Routine | null;
@@ -39,6 +40,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
   const [notes, setNotes] = useState(initialRoutine?.notes || '');
   const [exercises, setExercises] = useState<RoutineExercise[]>(initialRoutine?.exercises || []);
   const [showPicker, setShowPicker] = useState(false);
+  const [reorderMode, setReorderMode] = useState(false);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [overIdx, setOverIdx] = useState<number | null>(null);
 
@@ -194,6 +196,33 @@ export const RoutineEditorModal: React.FC<Props> = ({
             </div>
           </div>
 
+          {exercises.length > 1 && (
+            <div className="flex items-center justify-between px-1">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[#707070]">
+                {exercises.length} {sessionType === 'yoga' ? 'Poses' : 'Exercises'}
+              </span>
+              <button
+                type="button"
+                onClick={() => setReorderMode((v) => !v)}
+                className={`h-8 px-3 rounded-md text-xs font-medium flex items-center gap-1.5 border transition-colors ${
+                  reorderMode
+                    ? 'bg-[#006239] border-[#3ecf8e]/45 text-[#ededed]'
+                    : 'bg-[#1c1c1c] hover:bg-[#232323] border-[#2e2e2e] text-[#b4b4b4] hover:text-[#ededed]'
+                }`}
+              >
+                {reorderMode ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-[#3ecf8e]" /> Done Reordering
+                  </>
+                ) : (
+                  <>
+                    <ArrowUpDown className="w-3.5 h-3.5 text-[#3ecf8e]" /> Reorder
+                  </>
+                )}
+              </button>
+            </div>
+          )}
+
           {exercises.map((ex, idx) => {
             const tmpl = exMap.get(ex.exerciseTemplateId);
             const isDragging = dragIdx === idx;
@@ -224,6 +253,50 @@ export const RoutineEditorModal: React.FC<Props> = ({
             const cardBorder = isDropTarget
               ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/45'
               : 'border-[#2e2e2e]';
+
+            // Hevy-style compact 1-line view for fast reordering
+            if (reorderMode) {
+              return (
+                <div
+                  key={ex.id}
+                  {...dndProps}
+                  className={`rounded-lg bg-[#1c1c1c] border ${cardBorder} ${
+                    isDragging ? 'opacity-50' : ''
+                  } px-3 py-2.5 flex items-center justify-between gap-3 cursor-grab active:cursor-grabbing transition-colors`}
+                >
+                  <div className="flex items-center gap-3 min-w-0 flex-1">
+                    <GripVertical className="w-4 h-4 text-[#606060] shrink-0" />
+                    <ExerciseMedia images={tmpl?.images} name={tmpl?.name || ex.exerciseTemplateId} size="thumb" />
+                    <div className="min-w-0 flex-1">
+                      <div className="text-sm font-semibold text-[#3ecf8e] truncate">
+                        <span className="text-[11px] font-mono text-[#707070] mr-1.5">{idx + 1}.</span>
+                        {tmpl?.name || ex.exerciseTemplateId}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveExercise(idx, idx - 1)}
+                      title="Move up"
+                      className="p-1.5 rounded text-[#8f8f8f] hover:text-[#ededed] hover:bg-[#262626] disabled:opacity-25"
+                    >
+                      <ChevronUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === exercises.length - 1}
+                      onClick={() => moveExercise(idx, idx + 1)}
+                      title="Move down"
+                      className="p-1.5 rounded text-[#8f8f8f] hover:text-[#ededed] hover:bg-[#262626] disabled:opacity-25"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            }
 
             if (sessionType === 'yoga') {
               const holdSec = ex.holdSeconds || ex.sets[0]?.durationSec || tmpl?.defaultHoldSec || 45;
