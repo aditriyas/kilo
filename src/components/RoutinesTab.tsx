@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { FolderPlus, Play, Plus, Edit3, Trash2, Copy, Folder, Zap, Sparkles, Clock } from 'lucide-react';
+import { FolderPlus, Play, Plus, Edit3, Trash2, Copy, Folder, Zap, Sparkles, Clock, ChevronDown, ChevronRight } from 'lucide-react';
 import type { ExerciseTemplate, Routine, RoutineFolder } from '../types';
 import { getRoutineYogaDurationSec, isYogaSession } from '../data/yoga';
 
@@ -37,6 +37,26 @@ export const RoutinesTab: React.FC<Props> = ({
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [folderName, setFolderName] = useState('');
   const [activityFilter, setActivityFilter] = useState<'all' | 'strength' | 'yoga'>('all');
+  const [collapsedFolders, setCollapsedFolders] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem('kilo_collapsed_folders_v1');
+      return raw ? new Set(JSON.parse(raw)) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
+
+  const toggleFolder = (id: string) => {
+    setCollapsedFolders((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      try {
+        localStorage.setItem('kilo_collapsed_folders_v1', JSON.stringify(Array.from(next)));
+      } catch {}
+      return next;
+    });
+  };
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e.name])), [allExercises]);
 
   const hasAnyYoga = useMemo(() => routines.some((r) => isYogaSession(r)), [routines]);
@@ -249,14 +269,24 @@ export const RoutinesTab: React.FC<Props> = ({
       {/* Folders */}
       {visibleFolders.map((folder) => {
         const list = visibleRoutines.filter((r) => r.folderId === folder.id);
+        const isCollapsed = collapsedFolders.has(folder.id);
         return (
           <div key={folder.id} className="space-y-3">
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#d4d4d4]">
+              <button
+                type="button"
+                onClick={() => toggleFolder(folder.id)}
+                className="flex items-center gap-1.5 text-xs font-medium text-[#d4d4d4] hover:text-[#ededed] transition-colors"
+              >
+                {isCollapsed ? (
+                  <ChevronRight className="w-3.5 h-3.5 text-[#707070]" />
+                ) : (
+                  <ChevronDown className="w-3.5 h-3.5 text-[#707070]" />
+                )}
                 <Folder className="w-3.5 h-3.5 text-[#3ecf8e]" />
                 <span>{folder.name}</span>
                 <span className="text-[11px] font-mono text-[#707070]">({list.length})</span>
-              </div>
+              </button>
               <button
                 onClick={() => onDeleteFolder(folder.id)}
                 className="text-[11px] text-[#606060] hover:text-red-400 transition-colors"
@@ -264,12 +294,14 @@ export const RoutinesTab: React.FC<Props> = ({
                 Delete folder
               </button>
             </div>
-            {list.length === 0 ? (
-              <div className="rounded-lg border border-dashed border-[#2e2e2e] p-5 text-center text-xs text-[#707070]">
-                No routines in this folder yet.
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">{list.map(renderCard)}</div>
+            {!isCollapsed && (
+              list.length === 0 ? (
+                <div className="rounded-lg border border-dashed border-[#2e2e2e] p-5 text-center text-xs text-[#707070]">
+                  No routines in this folder yet.
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">{list.map(renderCard)}</div>
+              )
             )}
           </div>
         );
