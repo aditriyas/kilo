@@ -1,14 +1,17 @@
 import React, { useMemo, useState } from 'react';
-import { FolderPlus, Play, Plus, Edit3, Trash2, Copy, Folder, Zap } from 'lucide-react';
+import { FolderPlus, Play, Plus, Edit3, Trash2, Copy, Folder, Zap, Sparkles, Clock } from 'lucide-react';
 import type { ExerciseTemplate, Routine, RoutineFolder } from '../types';
+import { getRoutineYogaDurationSec, isYogaSession } from '../data/yoga';
 
 interface Props {
   folders: RoutineFolder[];
   routines: Routine[];
   allExercises: ExerciseTemplate[];
   onStartEmpty: () => void;
+  onQuickLogYoga: () => void;
+  onLoadStarterYoga: () => void;
   onStartRoutine: (routine: Routine) => void;
-  onCreateRoutine: () => void;
+  onCreateRoutine: (defaultType?: 'strength' | 'yoga') => void;
   onEditRoutine: (routine: Routine) => void;
   onDuplicateRoutine: (routine: Routine) => void;
   onDeleteRoutine: (id: string) => void;
@@ -21,6 +24,8 @@ export const RoutinesTab: React.FC<Props> = ({
   routines,
   allExercises,
   onStartEmpty,
+  onQuickLogYoga,
+  onLoadStarterYoga,
   onStartRoutine,
   onCreateRoutine,
   onEditRoutine,
@@ -31,11 +36,28 @@ export const RoutinesTab: React.FC<Props> = ({
 }) => {
   const [newFolderOpen, setNewFolderOpen] = useState(false);
   const [folderName, setFolderName] = useState('');
+  const [activityFilter, setActivityFilter] = useState<'all' | 'strength' | 'yoga'>('all');
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e.name])), [allExercises]);
 
-  const unfoldered = routines.filter((r) => !r.folderId || !folders.some((f) => f.id === r.folderId));
+  const hasAnyYoga = useMemo(() => routines.some((r) => isYogaSession(r)), [routines]);
+
+  const visibleRoutines = useMemo(() => {
+    if (activityFilter === 'all') return routines;
+    return routines.filter((r) => (activityFilter === 'yoga' ? isYogaSession(r) : !isYogaSession(r)));
+  }, [routines, activityFilter]);
+
+  const visibleFolders = useMemo(() => {
+    if (activityFilter === 'all') return folders;
+    return folders.filter((f) => visibleRoutines.some((r) => r.folderId === f.id));
+  }, [folders, visibleRoutines, activityFilter]);
+
+  const unfoldered = visibleRoutines.filter(
+    (r) => !r.folderId || !folders.some((f) => f.id === r.folderId)
+  );
 
   const renderCard = (r: Routine) => {
+    const yoga = isYogaSession(r);
+    const yogaMin = yoga ? Math.max(1, Math.round(getRoutineYogaDurationSec(r) / 60)) : 0;
     const preview = r.exercises
       .map((e) => exMap.get(e.exerciseTemplateId) || e.exerciseTemplateId)
       .slice(0, 4)
@@ -49,7 +71,25 @@ export const RoutinesTab: React.FC<Props> = ({
       >
         <div>
           <div className="flex items-start justify-between gap-2">
-            <h3 className="text-sm font-semibold text-[#ededed] leading-snug">{r.title}</h3>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <h3 className="text-sm font-semibold text-[#ededed] leading-snug">{r.title}</h3>
+                {yoga && (
+                  <span className="px-1.5 py-0.5 rounded bg-[#006239]/35 border border-[#3ecf8e]/35 text-[10px] font-mono text-[#3ecf8e] uppercase">
+                    {r.yogaStyle || 'Yoga'}
+                  </span>
+                )}
+              </div>
+              {yoga && (
+                <div className="flex items-center gap-2 text-[11px] font-mono text-[#707070] mt-1">
+                  <span className="flex items-center gap-1">
+                    <Clock className="w-3 h-3 text-[#3ecf8e]" /> ~{yogaMin} min
+                  </span>
+                  <span>·</span>
+                  <span>{r.exercises.length} poses</span>
+                </div>
+              )}
+            </div>
             <div className="flex items-center gap-0.5 shrink-0">
               <button
                 onClick={() => onEditRoutine(r)}
@@ -75,7 +115,7 @@ export const RoutinesTab: React.FC<Props> = ({
             </div>
           </div>
           <p className="text-xs text-[#8f8f8f] mt-1.5 line-clamp-2 leading-relaxed">
-            {preview || 'No exercises added yet'}
+            {preview || (yoga ? 'No poses added yet' : 'No exercises added yet')}
             {extra && <span className="text-[#707070] font-mono">{extra}</span>}
           </p>
         </div>
@@ -84,36 +124,62 @@ export const RoutinesTab: React.FC<Props> = ({
           onClick={() => onStartRoutine(r)}
           className="w-full h-9 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-[#ededed] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99]"
         >
-          <Play className="w-3.5 h-3.5 text-[#3ecf8e] fill-current" /> Start Routine
+          {yoga ? (
+            <>
+              <Sparkles className="w-3.5 h-3.5 text-[#3ecf8e]" /> Start Yoga Flow
+            </>
+          ) : (
+            <>
+              <Play className="w-3.5 h-3.5 text-[#3ecf8e] fill-current" /> Start Routine
+            </>
+          )}
         </button>
       </div>
     );
   };
 
   return (
-    <div className="space-y-7">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-[#2e2e2e]">
         <div>
-          <h1 className="text-xl font-semibold text-[#ededed] tracking-tight">Workout</h1>
-          <p className="text-xs text-[#8f8f8f] mt-1">Start a live routine or organize your training splits.</p>
+          <h1 className="text-xl font-semibold text-[#ededed] tracking-tight">Workout & Yoga</h1>
+          <p className="text-xs text-[#8f8f8f] mt-1">Start a strength routine, guided yoga flow, or quick session log.</p>
         </div>
-        <button
-          onClick={onStartEmpty}
-          className="h-9 px-3.5 rounded-md bg-[#232323] hover:bg-[#2a2a2a] border border-[#363636] text-[#ededed] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
-        >
-          <Zap className="w-3.5 h-3.5 text-[#3ecf8e]" /> Empty Workout
-        </button>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onQuickLogYoga}
+            className="h-9 px-3 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] hover:border-[#3ecf8e]/40 text-[#ededed] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#3ecf8e]" /> Quick Log Yoga
+          </button>
+          <button
+            onClick={onStartEmpty}
+            className="h-9 px-3 rounded-md bg-[#232323] hover:bg-[#2a2a2a] border border-[#363636] text-[#ededed] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Zap className="w-3.5 h-3.5 text-[#3ecf8e]" /> Empty Workout
+          </button>
+        </div>
       </div>
 
-      {/* Routines Toolbar */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <h2 className="text-xs font-medium uppercase tracking-wider text-[#8f8f8f]">Routines</h2>
-          <span className="text-[11px] font-mono text-[#707070] bg-[#1c1c1c] border border-[#2e2e2e] px-1.5 py-0.5 rounded">
-            {routines.length}
-          </span>
+      {/* Activity Filter + Routines Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#171717] border border-[#2e2e2e]">
+          {(['all', 'strength', 'yoga'] as const).map((f) => (
+            <button
+              key={f}
+              onClick={() => setActivityFilter(f)}
+              className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                activityFilter === f
+                  ? 'bg-[#262626] text-[#ededed]'
+                  : 'text-[#8f8f8f] hover:text-[#ededed]'
+              }`}
+            >
+              {f === 'all' ? `All (${routines.length})` : f === 'strength' ? 'Strength' : 'Yoga & Mobility'}
+            </button>
+          ))}
         </div>
+
         <div className="flex items-center gap-2">
           <button
             onClick={() => setNewFolderOpen((v) => !v)}
@@ -122,13 +188,35 @@ export const RoutinesTab: React.FC<Props> = ({
             <FolderPlus className="w-3.5 h-3.5" /> Folder
           </button>
           <button
-            onClick={onCreateRoutine}
+            onClick={() => onCreateRoutine(activityFilter === 'yoga' ? 'yoga' : 'strength')}
             className="h-8 px-3 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-medium text-[#ededed] flex items-center gap-1.5 transition-colors"
           >
-            <Plus className="w-3.5 h-3.5 text-[#3ecf8e]" /> New Routine
+            <Plus className="w-3.5 h-3.5 text-[#3ecf8e]" />
+            {activityFilter === 'yoga' ? 'New Yoga Flow' : 'New Routine'}
           </button>
         </div>
       </div>
+
+      {/* 1-click Starter Yoga Flows Banner (for existing users who don't have Yoga flows yet) */}
+      {!hasAnyYoga && activityFilter !== 'strength' && (
+        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <Sparkles className="w-4 h-4 text-[#3ecf8e] shrink-0 mt-0.5" />
+            <div>
+              <div className="text-xs font-semibold text-[#ededed]">Starter Yoga & Mobility Flows Available</div>
+              <p className="text-[11px] text-[#8f8f8f] mt-0.5">
+                Load 4 guided sequences: Morning Mobility, Post-Lift Recovery, Full Body Vinyasa, and Evening Yin.
+              </p>
+            </div>
+          </div>
+          <button
+            onClick={onLoadStarterYoga}
+            className="h-8 px-3 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-medium text-[#ededed] shrink-0"
+          >
+            + Load 4 Yoga Flows
+          </button>
+        </div>
+      )}
 
       {newFolderOpen && (
         <form
@@ -146,7 +234,7 @@ export const RoutinesTab: React.FC<Props> = ({
             autoFocus
             value={folderName}
             onChange={(e) => setFolderName(e.target.value)}
-            placeholder="Folder name (e.g. Upper / Lower Split)"
+            placeholder="Folder name (e.g. Upper / Lower Split or Yoga)"
             className="flex-1 h-8 px-2.5 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs text-[#ededed] placeholder-[#606060] outline-none focus:border-[#3ecf8e]"
           />
           <button
@@ -159,8 +247,8 @@ export const RoutinesTab: React.FC<Props> = ({
       )}
 
       {/* Folders */}
-      {folders.map((folder) => {
-        const list = routines.filter((r) => r.folderId === folder.id);
+      {visibleFolders.map((folder) => {
+        const list = visibleRoutines.filter((r) => r.folderId === folder.id);
         return (
           <div key={folder.id} className="space-y-3">
             <div className="flex items-center justify-between">
@@ -190,7 +278,7 @@ export const RoutinesTab: React.FC<Props> = ({
       {/* Unfoldered Routines */}
       {unfoldered.length > 0 && (
         <div className="space-y-3">
-          {folders.length > 0 && (
+          {visibleFolders.length > 0 && (
             <div className="text-xs font-medium uppercase tracking-wider text-[#707070]">Other Routines</div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">{unfoldered.map(renderCard)}</div>

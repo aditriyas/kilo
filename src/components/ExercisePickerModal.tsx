@@ -6,40 +6,58 @@ import { ExerciseMedia } from './ExerciseMedia';
 
 interface Props {
   exercises: ExerciseTemplate[];
+  defaultCategory?: 'all' | 'strength' | 'yoga';
   onSelect: (exercise: ExerciseTemplate) => void;
   onCreateCustom: (exercise: ExerciseTemplate) => void;
   onClose: () => void;
 }
 
 const MUSCLES: Array<MuscleGroup | 'All'> = [
-  'All', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps',
+  'All', 'Yoga', 'Mobility', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps',
   'Quadriceps', 'Hamstrings', 'Glutes', 'Calves', 'Core', 'Cardio', 'Full Body',
 ];
 
 const EQUIPMENTS: Equipment[] = [
-  'Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Smith Machine', 'Kettlebell', 'Bands', 'Other',
+  'Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Mat', 'Smith Machine', 'Kettlebell', 'Bands', 'Other',
 ];
 
-export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCreateCustom, onClose }) => {
+export const ExercisePickerModal: React.FC<Props> = ({
+  exercises,
+  defaultCategory = 'all',
+  onSelect,
+  onCreateCustom,
+  onClose,
+}) => {
+  const [category, setCategory] = useState<'all' | 'strength' | 'yoga'>(defaultCategory);
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup | 'All'>('All');
   const [previewEx, setPreviewEx] = useState<ExerciseTemplate | null>(null);
   const [limit, setLimit] = useState(60);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
-  const [newMuscle, setNewMuscle] = useState<MuscleGroup>('Chest');
-  const [newEquip, setNewEquip] = useState<Equipment>('Dumbbell');
+  const [newMuscle, setNewMuscle] = useState<MuscleGroup>(defaultCategory === 'yoga' ? 'Yoga' : 'Chest');
+  const [newEquip, setNewEquip] = useState<Equipment>(defaultCategory === 'yoga' ? 'Mat' : 'Dumbbell');
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return exercises.filter((e) => {
+      const isYoga = e.category === 'yoga' || e.muscleGroup === 'Yoga' || e.muscleGroup === 'Mobility';
+      if (category === 'yoga' && !isYoga) return false;
+      if (category === 'strength' && isYoga) return false;
       if (muscle !== 'All' && e.muscleGroup !== muscle) return false;
-      if (q && !e.name.toLowerCase().includes(q) && !e.muscleGroup.toLowerCase().includes(q) && !e.equipment.toLowerCase().includes(q)) {
+      if (
+        q &&
+        !e.name.toLowerCase().includes(q) &&
+        !(e.sanskritName || '').toLowerCase().includes(q) &&
+        !(e.focusArea || '').toLowerCase().includes(q) &&
+        !e.muscleGroup.toLowerCase().includes(q) &&
+        !e.equipment.toLowerCase().includes(q)
+      ) {
         return false;
       }
       return true;
     });
-  }, [exercises, query, muscle]);
+  }, [exercises, category, query, muscle]);
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -137,6 +155,23 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
         ) : (
           <>
             <div className="p-4 space-y-3 border-b border-[#262626]">
+              <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#121212] border border-[#2e2e2e] w-fit">
+                {(['all', 'strength', 'yoga'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => {
+                      setCategory(cat);
+                      setMuscle('All');
+                    }}
+                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                      category === cat ? 'bg-[#262626] text-[#ededed]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+                    }`}
+                  >
+                    {cat === 'all' ? 'All' : cat === 'strength' ? 'Strength' : 'Yoga & Mobility'}
+                  </button>
+                ))}
+              </div>
               <div className="relative">
                 <Search className="w-4 h-4 text-[#707070] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
@@ -144,7 +179,7 @@ export const ExercisePickerModal: React.FC<Props> = ({ exercises, onSelect, onCr
                   autoFocus
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search exercise, muscle, or equipment..."
+                  placeholder={category === 'yoga' ? 'Search yoga pose, Sanskrit, or focus area...' : 'Search exercise, muscle, or equipment...'}
                   className="w-full h-10 pl-10 pr-4 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] placeholder-gray-500 focus:border-[#3ecf8e] outline-none"
                 />
               </div>

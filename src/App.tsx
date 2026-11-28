@@ -20,8 +20,11 @@ import { HistoryTab } from './components/HistoryTab';
 import { ExercisesTab } from './components/ExercisesTab';
 import { ProfileSettingsTab } from './components/ProfileSettingsTab';
 import { ActiveWorkoutView } from './components/ActiveWorkoutView';
+import { ActiveYogaView } from './components/ActiveYogaView';
+import { QuickYogaLogModal } from './components/QuickYogaLogModal';
 import { RoutineEditorModal } from './components/RoutineEditorModal';
 import { AuthModal } from './components/AuthModal';
+import { SEED_YOGA_FOLDERS, SEED_YOGA_ROUTINES, isYogaSession } from './data/yoga';
 
 type Tab = 'workout' | 'history' | 'exercises' | 'profile';
 
@@ -90,9 +93,15 @@ export default function App() {
     document.title = titles[route.tab];
   }, [route]);
   const [workoutMinimized, setWorkoutMinimized] = useState(false);
-  const [editingRoutine, setEditingRoutine] = useState<{ open: boolean; routine: Routine | null }>({
+  const [quickYogaOpen, setQuickYogaOpen] = useState(false);
+  const [editingRoutine, setEditingRoutine] = useState<{
+    open: boolean;
+    routine: Routine | null;
+    defaultType?: 'strength' | 'yoga';
+  }>({
     open: false,
     routine: null,
+    defaultType: 'strength',
   });
   const [seededExercises, setSeededExercises] = useState<ExerciseTemplate[]>([]);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -292,25 +301,31 @@ export default function App() {
   };
 
   const startRoutine = (routine: Routine) => {
+    const yoga = isYogaSession(routine);
     const active: ActiveWorkout = {
-      id: uid('workout'),
+      id: uid(yoga ? 'yoga' : 'workout'),
       routineId: routine.id,
       title: routine.title,
-      notes: '',
+      notes: routine.notes || '',
+      sessionType: yoga ? 'yoga' : 'strength',
+      yogaStyle: routine.yogaStyle,
       startedAt: new Date().toISOString(),
       exercises: routine.exercises.map((re) => {
-        const prevPerf = getPreviousPerformance(state.workouts, re.exerciseTemplateId);
+        const prevPerf = yoga ? [] : getPreviousPerformance(state.workouts, re.exerciseTemplateId);
         return {
           id: uid('aex'),
           exerciseTemplateId: re.exerciseTemplateId,
           notes: re.notes,
           restSeconds: re.restSeconds,
           supersetId: re.supersetId,
+          holdSeconds: re.holdSeconds,
+          bothSides: re.bothSides,
           sets: re.sets.map((s, idx) => ({
             id: uid('set'),
             type: s.type,
             weight: s.weight !== '' ? s.weight : prevPerf[idx]?.weight ?? '',
             reps: s.reps !== '' ? s.reps : prevPerf[idx]?.reps ?? '',
+            durationSec: s.durationSec ?? re.holdSeconds,
             previousWeight: prevPerf[idx]?.weight ?? (s.weight !== '' ? Number(s.weight) : null),
             previousReps: prevPerf[idx]?.reps ?? (s.reps !== '' ? Number(s.reps) : null),
             completed: false,
@@ -320,6 +335,25 @@ export default function App() {
     };
     setState((prev) => ({ ...prev, activeWorkout: active }));
     setWorkoutMinimized(false);
+  };
+
+  const handleLoadStarterYoga = () => {
+    setState((prev) => {
+      const sc = (id: string) => (user ? scopeIdForUser(user.id, id) : id);
+      const nextFolders = dedupeById([
+        ...prev.folders,
+        ...SEED_YOGA_FOLDERS.map((f) => ({ ...f, id: sc(f.id) })),
+      ]);
+      const nextRoutines = dedupeById([
+        ...prev.routines,
+        ...SEED_YOGA_ROUTINES.map((r) => ({
+          ...r,
+          id: sc(r.id),
+          folderId: r.folderId ? sc(r.folderId) : null,
+        })),
+      ]);
+      return { ...prev, folders: nextFolders, routines: nextRoutines };
+    });
   };
 
   const finishWorkout = (completed: CompletedWorkout, updateRoutine: boolean) => {
@@ -453,8 +487,12 @@ export default function App() {
               routines={state.routines}
               allExercises={allExercises}
               onStartEmpty={startEmptyWorkout}
+              onQuickLogYoga={() => setQuickYogaOpen(true)}
+              onLoadStarterYoga={handleLoadStarterYoga}
               onStartRoutine={startRoutine}
-              onCreateRoutine={() => setEditingRoutine({ open: true, routine: null })}
+              onCreateRoutine={(defaultType) =>
+                setEditingRoutine({ open: true, routine: null, defaultType: defaultType || 'strength' })
+              }
               onEditRoutine={(r) => setEditingRoutine({ open: true, routine: r })}
               onDuplicateRoutine={(r) =>
                 setState((prev) => ({
@@ -588,22 +626,46 @@ export default function App() {
         </div>
       </nav>
 
-      {/* Full-Screen Live Active Workout */}
+      {/* Full-Screen Live Active Workout or Guided Yoga Flow */}
       {state.activeWorkout && !workoutMinimized && (
-        <ActiveWorkoutView
-          workout={state.activeWorkout}
-          history={state.workouts}
-          allExercises={allExercises}
-          weightUnit={state.preferences.weightUnit}
-          defaultRestSec={state.preferences.defaultRestSec}
-          onChange={(updated) => setState((prev) => ({ ...prev, activeWorkout: updated }))}
-          onFinish={finishWorkout}
-          onDiscard={() => {
-            setState((prev) => ({ ...prev, activeWorkout: null }));
-            setWorkoutMinimized(false);
+        isYogaSession(state.activeWorkout) ? (
+          <ActiveYogaView
+            workout={state.activeWorkout}
+            allExercises={allExercises}
+            onFinish={(completed) => finishWorkout(completed, false)}
+            onDiscard={() => {
+              setState((prev) => ({ ...prev, activeWorkout: null }));
+              setWorkoutMinimized(false);
+            }}
+            onMinimize={() => setWorkoutMinimized(true)}
+          />
+        ) : (
+          <ActiveWorkoutView
+            workout={state.activeWorkout}
+            history={state.workouts}
+            allExercises={allExercises}
+            weightUnit={state.preferences.weightUnit}
+            defaultRestSec={state.preferences.defaultRestSec}
+            onChange={(updated) => setState((prev) => ({ ...prev, activeWorkout: updated }))}
+            onFinish={finishWorkout}
+            onDiscard={() => {
+              setState((prev) => ({ ...prev, activeWorkout: null }));
+              setWorkoutMinimized(false);
+            }}
+            onMinimize={() => setWorkoutMinimized(true)}
+            onCreateCustomExercise={addCustomExercise}
+          />
+        )
+      )}
+
+      {/* Quick Studio Yoga Log Modal */}
+      {quickYogaOpen && (
+        <QuickYogaLogModal
+          onSave={(completed) => {
+            setQuickYogaOpen(false);
+            finishWorkout(completed, false);
           }}
-          onMinimize={() => setWorkoutMinimized(true)}
-          onCreateCustomExercise={addCustomExercise}
+          onClose={() => setQuickYogaOpen(false)}
         />
       )}
 
@@ -611,6 +673,7 @@ export default function App() {
       {editingRoutine.open && (
         <RoutineEditorModal
           initialRoutine={editingRoutine.routine}
+          defaultSessionType={editingRoutine.defaultType}
           folders={state.folders}
           allExercises={allExercises}
           weightUnit={state.preferences.weightUnit}

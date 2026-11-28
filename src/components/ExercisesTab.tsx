@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Plus, X, TrendingUp } from 'lucide-react';
+import { Search, Plus, X, TrendingUp, Wind, Sparkles } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import type { CompletedWorkout, Equipment, ExerciseTemplate, MuscleGroup } from '../types';
 import { calcEstimated1RM, uid } from '../lib/store';
@@ -13,15 +13,16 @@ interface Props {
 }
 
 const MUSCLES: Array<MuscleGroup | 'All'> = [
-  'All', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps',
+  'All', 'Yoga', 'Mobility', 'Chest', 'Back', 'Shoulders', 'Biceps', 'Triceps',
   'Quadriceps', 'Hamstrings', 'Glutes', 'Calves', 'Core', 'Cardio', 'Full Body',
 ];
 
 const EQUIPMENTS: Equipment[] = [
-  'Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Smith Machine', 'Kettlebell', 'Bands', 'Other',
+  'Barbell', 'Dumbbell', 'Machine', 'Cable', 'Bodyweight', 'Mat', 'Smith Machine', 'Kettlebell', 'Bands', 'Other',
 ];
 
 export const ExercisesTab: React.FC<Props> = ({ allExercises, workouts, weightUnit, onCreateCustom }) => {
+  const [category, setCategory] = useState<'all' | 'strength' | 'yoga'>('all');
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup | 'All'>('All');
   const [limit, setLimit] = useState(60);
@@ -34,11 +35,22 @@ export const ExercisesTab: React.FC<Props> = ({ allExercises, workouts, weightUn
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return allExercises.filter((e) => {
+      const isYoga = e.category === 'yoga' || e.muscleGroup === 'Yoga' || e.muscleGroup === 'Mobility';
+      if (category === 'yoga' && !isYoga) return false;
+      if (category === 'strength' && isYoga) return false;
       if (muscle !== 'All' && e.muscleGroup !== muscle) return false;
-      if (q && !e.name.toLowerCase().includes(q) && !e.muscleGroup.toLowerCase().includes(q)) return false;
+      if (
+        q &&
+        !e.name.toLowerCase().includes(q) &&
+        !(e.sanskritName || '').toLowerCase().includes(q) &&
+        !(e.focusArea || '').toLowerCase().includes(q) &&
+        !e.muscleGroup.toLowerCase().includes(q)
+      ) {
+        return false;
+      }
       return true;
     });
-  }, [allExercises, query, muscle]);
+  }, [allExercises, category, query, muscle]);
 
   const selectedHistory = useMemo(() => {
     if (!selected) return [];
@@ -97,13 +109,29 @@ export const ExercisesTab: React.FC<Props> = ({ allExercises, workouts, weightUn
       </div>
 
       <div className="space-y-3">
+        <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#171717] border border-[#2e2e2e] w-fit">
+          {(['all', 'strength', 'yoga'] as const).map((cat) => (
+            <button
+              key={cat}
+              onClick={() => {
+                setCategory(cat);
+                setMuscle('All');
+              }}
+              className={`px-3 py-1 rounded text-xs font-medium transition-colors ${
+                category === cat ? 'bg-[#262626] text-[#ededed]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+              }`}
+            >
+              {cat === 'all' ? `All (${allExercises.length})` : cat === 'strength' ? 'Strength' : 'Yoga & Mobility'}
+            </button>
+          ))}
+        </div>
         <div className="relative">
           <Search className="w-4 h-4 text-[#707070] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search exercises..."
+            placeholder={category === 'yoga' ? 'Search yoga poses, Sanskrit name, focus area...' : 'Search exercises or yoga poses...'}
             className="w-full h-10 pl-10 pr-4 rounded-md bg-[#1c1c1c] border border-[#2e2e2e] text-sm text-[#ededed] placeholder-gray-500 focus:border-[#3ecf8e] outline-none"
           />
         </div>
@@ -134,14 +162,21 @@ export const ExercisesTab: React.FC<Props> = ({ allExercises, workouts, weightUn
               <div className="min-w-0">
                 <div className="text-sm font-semibold text-[#ededed] flex items-center gap-2 truncate">
                   <span className="truncate">{ex.name}</span>
+                  {ex.category === 'yoga' && (
+                    <span className="text-[10px] px-1.5 py-0.5 rounded bg-[#006239]/35 border border-[#3ecf8e]/35 text-[#3ecf8e] font-mono shrink-0">
+                      {ex.focusArea || 'Yoga'}
+                    </span>
+                  )}
                   {ex.isCustom && (
                     <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-300 font-bold shrink-0">
                       CUSTOM
                     </span>
                   )}
                 </div>
-                <div className="text-xs text-[#707070] mt-0.5">
-                  {ex.muscleGroup} · {ex.equipment}
+                <div className="text-xs text-[#707070] mt-0.5 truncate">
+                  {ex.sanskritName
+                    ? `${ex.sanskritName} · ${ex.defaultHoldSec || 45}s${ex.bothSides ? ' (L/R)' : ''}`
+                    : `${ex.muscleGroup} · ${ex.equipment}`}
                 </div>
               </div>
             </div>
@@ -164,9 +199,14 @@ export const ExercisesTab: React.FC<Props> = ({ allExercises, workouts, weightUn
           <div className="w-full max-w-lg rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-4 max-h-[88vh] overflow-y-auto">
             <div className="flex items-start justify-between">
               <div>
-                <h2 className="text-base font-bold text-[#ededed]">{selected.name}</h2>
+                <h2 className="text-base font-bold text-[#ededed] flex items-center gap-2">
+                  {selected.category === 'yoga' && <Sparkles className="w-4 h-4 text-[#3ecf8e]" />}
+                  {selected.name}
+                </h2>
                 <p className="text-xs text-[#8f8f8f] mt-0.5">
-                  {selected.muscleGroup} · {selected.equipment}
+                  {selected.sanskritName ? `${selected.sanskritName} · ` : ''}
+                  {selected.focusArea || selected.muscleGroup} · {selected.equipment}
+                  {selected.defaultHoldSec ? ` · ${selected.defaultHoldSec}s${selected.bothSides ? ' each side' : ''}` : ''}
                 </p>
               </div>
               <button onClick={() => setSelected(null)} className="text-[#8f8f8f] hover:text-[#ededed]">
@@ -174,7 +214,16 @@ export const ExercisesTab: React.FC<Props> = ({ allExercises, workouts, weightUn
               </button>
             </div>
 
-            <ExerciseMedia images={selected.images} name={selected.name} size="hero" />
+            {selected.breathCue && (
+              <div className="rounded-md bg-[#006239]/20 border border-[#3ecf8e]/30 px-3.5 py-2.5 flex items-center gap-2 text-xs text-[#b4b4b4]">
+                <Wind className="w-4 h-4 text-[#3ecf8e] shrink-0" />
+                <span>{selected.breathCue}</span>
+              </div>
+            )}
+
+            {selected.category !== 'yoga' && (
+              <ExerciseMedia images={selected.images} name={selected.name} size="hero" />
+            )}
 
             {selected.instructions && selected.instructions.length > 0 && (
               <div className="rounded-md bg-[#121212] p-3.5 border border-[#262626] space-y-2">

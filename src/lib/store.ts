@@ -1,5 +1,6 @@
 import type { AppState, ActiveWorkout, CompletedWorkout, ExerciseTemplate, WorkoutPR } from '../types';
 import { BUILTIN_EXERCISES, SEED_FOLDERS, SEED_ROUTINES } from '../data/exercises';
+import { SEED_YOGA_FOLDERS, SEED_YOGA_ROUTINES, YOGA_POSES, isYogaSession } from '../data/yoga';
 import { supabase } from './supabase';
 
 const STORAGE_KEY = 'hevy_webapp_state_v1';
@@ -10,8 +11,8 @@ export function uid(prefix = 'id'): string {
 
 export function getDefaultState(): AppState {
   return {
-    folders: SEED_FOLDERS,
-    routines: SEED_ROUTINES,
+    folders: [...SEED_FOLDERS, ...SEED_YOGA_FOLDERS],
+    routines: [...SEED_ROUTINES, ...SEED_YOGA_ROUTINES],
     workouts: [],
     customExercises: [],
     measurements: [],
@@ -223,27 +224,39 @@ export async function pullCloudState(userId: string): Promise<Partial<AppState> 
       name: f.name,
       sortOrder: f.sort_order ?? 0,
     }));
-    const routines = (routinesRes.data || []).map((r) => ({
-      id: r.id,
-      folderId: r.folder_id,
-      title: r.title,
-      notes: r.notes || '',
-      exercises: r.exercises || [],
-      updatedAt: r.updated_at,
-    }));
-    const workouts = (workoutsRes.data || []).map((w) => ({
-      id: w.id,
-      routineId: w.routine_id,
-      title: w.title,
-      notes: w.notes || '',
-      startedAt: w.started_at,
-      endedAt: w.ended_at,
-      durationSec: w.duration_sec || 0,
-      totalVolume: Number(w.total_volume) || 0,
-      totalSets: w.total_sets || 0,
-      exercises: w.exercises || [],
-      prs: w.prs || [],
-    }));
+    const routines = (routinesRes.data || []).map((r) => {
+      const base = {
+        id: r.id,
+        folderId: r.folder_id,
+        title: r.title,
+        notes: r.notes || '',
+        exercises: r.exercises || [],
+        updatedAt: r.updated_at,
+      };
+      return {
+        ...base,
+        sessionType: isYogaSession(base) ? ('yoga' as const) : ('strength' as const),
+      };
+    });
+    const workouts = (workoutsRes.data || []).map((w) => {
+      const base = {
+        id: w.id,
+        routineId: w.routine_id,
+        title: w.title,
+        notes: w.notes || '',
+        startedAt: w.started_at,
+        endedAt: w.ended_at,
+        durationSec: w.duration_sec || 0,
+        totalVolume: Number(w.total_volume) || 0,
+        totalSets: w.total_sets || 0,
+        exercises: w.exercises || [],
+        prs: w.prs || [],
+      };
+      return {
+        ...base,
+        sessionType: isYogaSession(base) ? ('yoga' as const) : ('strength' as const),
+      };
+    });
     const customExercises = (customExRes.data || []).map((e) => ({
       id: e.id,
       name: e.name,
@@ -288,9 +301,11 @@ export function scopeIdForUser(userId: string, id: string): string {
   if (id.startsWith(`${prefix}-`)) return id;
   if (
     id.startsWith('folder-ppl') ||
+    id.startsWith('folder-yoga') ||
     id.startsWith('routine-push') ||
     id.startsWith('routine-pull') ||
     id.startsWith('routine-legs') ||
+    id.startsWith('routine-yoga-') ||
     id.startsWith('hevy-')
   ) {
     return `${prefix}-${id}`;
@@ -459,5 +474,5 @@ export async function pushCloudState(
 }
 
 export function getAllExercises(state: AppState): ExerciseTemplate[] {
-  return [...state.customExercises, ...BUILTIN_EXERCISES];
+  return [...state.customExercises, ...BUILTIN_EXERCISES, ...YOGA_POSES];
 }

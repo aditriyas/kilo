@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Calendar, Dumbbell, Flame, Trash2, Trophy, TrendingUp, Activity,
-  ChevronRight, ChevronLeft, ArrowLeft, Search, Award,
+  ChevronRight, ChevronLeft, ArrowLeft, Search, Award, Sparkles,
 } from 'lucide-react';
 import {
   AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -9,6 +9,7 @@ import {
 } from 'recharts';
 import type { CompletedWorkout, ExerciseTemplate } from '../types';
 import { calcEstimated1RM } from '../lib/store';
+import { isYogaSession } from '../data/yoga';
 
 interface Props {
   workouts: CompletedWorkout[];
@@ -45,6 +46,7 @@ export const HistoryTab: React.FC<Props> = ({
   onSelectWorkout,
   onDeleteWorkout,
 }) => {
+  const [activityFilter, setActivityFilter] = useState<'all' | 'strength' | 'yoga'>('all');
   const [muscleRange, setMuscleRange] = useState<'7d' | '30d' | 'all'>('30d');
   const [chartMetric, setChartMetric] = useState<ChartMetric>('volume');
   const [chartGroup, setChartGroup] = useState<ChartGroup>('session');
@@ -54,6 +56,15 @@ export const HistoryTab: React.FC<Props> = ({
   const PAGE_SIZE = 5;
 
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e])), [allExercises]);
+
+  const scopedWorkouts = useMemo(() => {
+    if (activityFilter === 'all') return workouts;
+    return workouts.filter((w) => (activityFilter === 'yoga' ? isYogaSession(w) : !isYogaSession(w)));
+  }, [workouts, activityFilter]);
+
+  const strengthWorkouts = useMemo(() => workouts.filter((w) => !isYogaSession(w)), [workouts]);
+  const yogaWorkouts = useMemo(() => workouts.filter((w) => isYogaSession(w)), [workouts]);
+  const effectiveMetric: ChartMetric = activityFilter === 'yoga' ? 'duration' : chartMetric;
 
   // 1. Weekly Streak
   const weeklyStreak = useMemo(() => {
@@ -71,20 +82,24 @@ export const HistoryTab: React.FC<Props> = ({
     return streak;
   }, [workouts]);
 
-  // 2. Consistency Heatmap (Last 16 weeks = 112 days, GitHub style)
+  // 2. Consistency Heatmap (Last 16 weeks = 112 days, GitHub style — combines Strength & Yoga)
   const heatmapWeeks = useMemo(() => {
-    const dayMap = new Map<string, { volume: number; count: number; titles: string[] }>();
-    for (const w of workouts) {
+    const dayMap = new Map<string, { volume: number; durationMin: number; count: number; titles: string[] }>();
+    for (const w of scopedWorkouts) {
       const d = new Date(w.startedAt);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      const cur = dayMap.get(key) || { volume: 0, count: 0, titles: [] };
+      const cur = dayMap.get(key) || { volume: 0, durationMin: 0, count: 0, titles: [] };
       cur.volume += w.totalVolume;
+      cur.durationMin += Math.round((w.durationSec || 0) / 60);
       cur.count += 1;
       cur.titles.push(w.title);
       dayMap.set(key, cur);
     }
 
-    const maxVol = Math.max(1, ...Array.from(dayMap.values()).map((v) => v.volume));
+    const maxScore = Math.max(
+      1,
+      ...Array.from(dayMap.values()).map((v) => (v.volume > 0 ? v.volume : v.durationMin * 100))
+    );
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     // Align end to Sunday of current week
@@ -105,9 +120,10 @@ export const HistoryTab: React.FC<Props> = ({
         const key = `${cur.getFullYear()}-${String(cur.getMonth() + 1).padStart(2, '0')}-${String(cur.getDate()).padStart(2, '0')}`;
         const info = dayMap.get(key);
         const vol = info?.volume || 0;
+        const score = info ? (vol > 0 ? vol : Math.max(1, info.durationMin) * 100) : 0;
         let level = 0;
-        if (vol > 0) {
-          const ratio = vol / maxVol;
+        if (score > 0) {
+          const ratio = score / maxScore;
           level = ratio > 0.75 ? 4 : ratio > 0.45 ? 3 : ratio > 0.2 ? 2 : 1;
         }
         col.push({
@@ -123,21 +139,22 @@ export const HistoryTab: React.FC<Props> = ({
       weeks.push(col);
     }
     return weeks;
-  }, [workouts]);
+  }, [scopedWorkouts]);
 
   // 3. Multi-Metric Progression Chart Data
   const progressionData = useMemo(() => {
     const now = Date.now();
     const cutoff =
       timeRange === '1m' ? now - 30 * 86400000 : timeRange === '3m' ? now - 90 * 86400000 : 0;
-    const filtered = [...workouts]
+    const source = activityFilter === 'yoga' ? yogaWorkouts : strengthWorkouts;
+    const filtered = [...source]
       .filter((w) => !cutoff || new Date(w.startedAt).getTime() >= cutoff)
       .reverse();
 
     const extractVal = (w: CompletedWorkout) => {
-      if (chartMetric === 'volume') return Math.round(w.totalVolume);
-      if (chartMetric === 'sets') return w.totalSets;
-      if (chartMetric === 'duration') return Math.round(w.durationSec / 60);
+      if (effectiveMetric === 'volume') return Math.round(w.totalVolume);
+      if (effectiveMetric === 'sets') return w.totalSets;
+      if (effectiveMetric === 'duration') return Math.round(w.durationSec / 60);
       let reps = 0;
       for (const ex of w.exercises) {
         for (const s of ex.sets) {
@@ -165,7 +182,7 @@ export const HistoryTab: React.FC<Props> = ({
       value: Math.round(val),
       title: `Week of ${wk}`,
     }));
-  }, [workouts, chartMetric, chartGroup, timeRange]);
+  }, [strengthWorkouts, yogaWorkouts, activityFilter, effectiveMetric, chartGroup, timeRange]);
 
   // 4. Muscle Distribution & 6-Zone Radar Data
   const { muscleBreakdown, radarData } = useMemo(() => {
@@ -245,12 +262,12 @@ export const HistoryTab: React.FC<Props> = ({
   // 6. Filtered Workouts List
   const filteredWorkouts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return workouts;
-    return workouts.filter((w) => {
+    if (!q) return scopedWorkouts;
+    return scopedWorkouts.filter((w) => {
       if (w.title.toLowerCase().includes(q)) return true;
       return w.exercises.some((e) => (exMap.get(e.exerciseTemplateId)?.name || '').toLowerCase().includes(q));
     });
-  }, [workouts, searchQuery, exMap]);
+  }, [scopedWorkouts, searchQuery, exMap]);
 
   const selectedWorkout = useMemo(
     () => (selectedWorkoutId ? workouts.find((w) => w.id === selectedWorkoutId) || null : null),
@@ -265,10 +282,17 @@ export const HistoryTab: React.FC<Props> = ({
   );
 
   const maxMuscleSets = Math.max(10, ...muscleBreakdown.map((m) => m.sets));
-  const totalVolumeAll = useMemo(() => workouts.reduce((a, b) => a + b.totalVolume, 0), [workouts]);
+  const totalVolumeAll = useMemo(() => strengthWorkouts.reduce((a, b) => a + b.totalVolume, 0), [strengthWorkouts]);
+  const totalYogaMinutes = useMemo(
+    () => Math.round(yogaWorkouts.reduce((a, b) => a + (b.durationSec || 0), 0) / 60),
+    [yogaWorkouts]
+  );
   const avgDurationMin = useMemo(
-    () => (workouts.length ? Math.round(workouts.reduce((a, b) => a + b.durationSec, 0) / workouts.length / 60) : 0),
-    [workouts]
+    () =>
+      scopedWorkouts.length
+        ? Math.round(scopedWorkouts.reduce((a, b) => a + b.durationSec, 0) / scopedWorkouts.length / 60)
+        : 0,
+    [scopedWorkouts]
   );
 
   const metricLabel: Record<ChartMetric, string> = {
@@ -287,14 +311,18 @@ export const HistoryTab: React.FC<Props> = ({
     return 'bg-[#3ecf8e] border border-[#6ee7b7]';
   };
 
-  // Dedicated Full Workout Detail Page
+  // Dedicated Full Workout / Yoga Detail Page
   if (selectedWorkout) {
     const w = selectedWorkout;
+    const isYoga = isYogaSession(w);
     const sessionMuscles = Array.from(
       new Set(
         w.exercises
           .filter((e) => e.sets.some((s) => s.completed))
-          .map((e) => exMap.get(e.exerciseTemplateId)?.muscleGroup)
+          .map((e) => {
+            const t = exMap.get(e.exerciseTemplateId);
+            return isYoga ? t?.focusArea || t?.muscleGroup : t?.muscleGroup;
+          })
           .filter(Boolean)
       )
     ) as string[];
@@ -392,6 +420,32 @@ export const HistoryTab: React.FC<Props> = ({
             const done = ex.sets.filter((s) => s.completed);
             if (done.length === 0) return null;
             const tmpl = exMap.get(ex.exerciseTemplateId);
+            if (isYoga) {
+              const holdSec = ex.holdSeconds || done[0]?.durationSec || tmpl?.defaultHoldSec || 45;
+              const totalSec = holdSec * (ex.bothSides ? 2 : 1);
+              return (
+                <div key={ex.id} className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] px-4 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-[#3ecf8e] truncate">
+                      {tmpl?.name || ex.exerciseTemplateId}
+                    </div>
+                    <div className="text-[11px] text-[#707070] mt-0.5 truncate">
+                      {tmpl?.sanskritName ? `${tmpl.sanskritName} · ` : ''}
+                      {tmpl?.focusArea || 'Yoga'}
+                      {ex.bothSides ? ' · Both sides (L/R)' : ''}
+                    </div>
+                    {ex.notes && <div className="text-xs text-[#8f8f8f] italic mt-1">{ex.notes}</div>}
+                  </div>
+                  <div className="text-right font-mono shrink-0">
+                    <div className="text-xs font-semibold text-[#ededed]">
+                      {totalSec >= 60 ? `${Math.round(totalSec / 60)}m` : `${totalSec}s`}
+                    </div>
+                    {ex.bothSides && <div className="text-[10px] text-[#707070]">{holdSec}s × 2</div>}
+                  </div>
+                </div>
+              );
+            }
+
             const exVol = done.reduce(
               (sum, s) => sum + (s.type === 'warmup' ? 0 : (Number(s.weight) || 0) * (Number(s.reps) || 0)),
               0
@@ -470,24 +524,55 @@ export const HistoryTab: React.FC<Props> = ({
 
   return (
     <div className="space-y-6">
-      <div className="pb-4 border-b border-[#2e2e2e]">
-        <h1 className="text-xl font-semibold text-[#ededed] tracking-tight">History & Analytics</h1>
-        <p className="text-xs text-[#8f8f8f] mt-1">
-          Consistency heatmap, muscle balance radar, progressive overload trends, and all-time PRs.
-        </p>
+      <div className="pb-4 border-b border-[#2e2e2e] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-semibold text-[#ededed] tracking-tight">History & Analytics</h1>
+          <p className="text-xs text-[#8f8f8f] mt-1">
+            Consistency heatmap, muscle balance radar, progressive overload trends, and yoga practice stats.
+          </p>
+        </div>
+        <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#171717] border border-[#2e2e2e] w-fit">
+          {(['all', 'strength', 'yoga'] as const).map((f) => (
+            <button
+              key={f}
+              onClick={() => {
+                setActivityFilter(f);
+                setPage(1);
+              }}
+              className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                activityFilter === f ? 'bg-[#262626] text-[#ededed]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+              }`}
+            >
+              {f === 'all' ? 'All' : f === 'strength' ? 'Strength' : 'Yoga'}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Summary KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
         <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
-          <div className="text-[10px] font-medium uppercase tracking-wider text-[#707070]">Workouts</div>
-          <div className="text-xl font-semibold font-mono text-[#ededed] mt-1">{workouts.length}</div>
+          <div className="text-[10px] font-medium uppercase tracking-wider text-[#707070]">
+            {activityFilter === 'yoga' ? 'Yoga Sessions' : 'Workouts'}
+          </div>
+          <div className="text-xl font-semibold font-mono text-[#ededed] mt-1">{scopedWorkouts.length}</div>
         </div>
         <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
-          <div className="text-[10px] font-medium uppercase tracking-wider text-[#707070]">Total Volume</div>
+          <div className="text-[10px] font-medium uppercase tracking-wider text-[#707070]">
+            {activityFilter === 'yoga' ? 'Yoga Time' : 'Total Volume'}
+          </div>
           <div className="text-xl font-semibold font-mono text-[#3ecf8e] mt-1">
-            {totalVolumeAll >= 1000 ? `${(totalVolumeAll / 1000).toFixed(1)}k` : Math.round(totalVolumeAll)}
-            <span className="text-xs font-normal text-[#8f8f8f] ml-1">{weightUnit}</span>
+            {activityFilter === 'yoga' ? (
+              <>
+                {totalYogaMinutes}
+                <span className="text-xs font-normal text-[#8f8f8f] ml-1">min</span>
+              </>
+            ) : (
+              <>
+                {totalVolumeAll >= 1000 ? `${(totalVolumeAll / 1000).toFixed(1)}k` : Math.round(totalVolumeAll)}
+                <span className="text-xs font-normal text-[#8f8f8f] ml-1">{weightUnit}</span>
+              </>
+            )}
           </div>
         </div>
         <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
@@ -765,6 +850,7 @@ export const HistoryTab: React.FC<Props> = ({
                 const preview = exNames.slice(0, 3).join(', ');
                 const extra = exNames.length > 3 ? ` +${exNames.length - 3}` : '';
 
+                const yoga = isYogaSession(w);
                 return (
                   <button
                     key={w.id}
@@ -776,6 +862,11 @@ export const HistoryTab: React.FC<Props> = ({
                         <span className="text-sm font-semibold text-[#ededed] group-hover:text-[#3ecf8e] truncate transition-colors">
                           {w.title}
                         </span>
+                        {yoga && (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#006239]/35 border border-[#3ecf8e]/35 text-[#3ecf8e] text-[10px] font-mono shrink-0">
+                            <Sparkles className="w-2.5 h-2.5" /> {w.yogaStyle || 'Yoga'}
+                          </span>
+                        )}
                         {w.prs.length > 0 && (
                           <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-mono font-medium shrink-0">
                             <Trophy className="w-2.5 h-2.5" /> {w.prs.length} PR
@@ -783,7 +874,7 @@ export const HistoryTab: React.FC<Props> = ({
                         )}
                       </div>
                       <div className="text-xs text-[#707070] truncate mt-0.5">
-                        {preview || 'No exercises'}
+                        {preview || (yoga ? 'Yoga Practice' : 'No exercises')}
                         {extra && <span className="font-mono text-[#8f8f8f]">{extra}</span>}
                       </div>
                       <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#8f8f8f] mt-1.5 font-mono">
@@ -793,10 +884,16 @@ export const HistoryTab: React.FC<Props> = ({
                           })}
                         </span>
                         <span>{fmtMin(w.durationSec)}</span>
-                        <span className="text-[#3ecf8e]">
-                          {Math.round(w.totalVolume).toLocaleString()} {weightUnit}
-                        </span>
-                        <span>{w.totalSets} sets</span>
+                        {yoga ? (
+                          <span className="text-[#3ecf8e]">{w.exercises.length} poses</span>
+                        ) : (
+                          <>
+                            <span className="text-[#3ecf8e]">
+                              {Math.round(w.totalVolume).toLocaleString()} {weightUnit}
+                            </span>
+                            <span>{w.totalSets} sets</span>
+                          </>
+                        )}
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-[#606060] group-hover:text-[#ededed] shrink-0 transition-colors" />

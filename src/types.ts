@@ -1,3 +1,14 @@
+export type SessionType = 'strength' | 'yoga';
+
+export type YogaStyle =
+  | 'Vinyasa'
+  | 'Hatha'
+  | 'Yin'
+  | 'Restorative'
+  | 'Power'
+  | 'Mobility'
+  | 'Breathwork';
+
 export type MuscleGroup =
   | 'Chest'
   | 'Back'
@@ -10,7 +21,9 @@ export type MuscleGroup =
   | 'Calves'
   | 'Core'
   | 'Full Body'
-  | 'Cardio';
+  | 'Cardio'
+  | 'Yoga'
+  | 'Mobility';
 
 export type Equipment =
   | 'Barbell'
@@ -21,6 +34,7 @@ export type Equipment =
   | 'Smith Machine'
   | 'Kettlebell'
   | 'Bands'
+  | 'Mat'
   | 'Other';
 
 export type SetType = 'normal' | 'warmup' | 'failure' | 'dropset';
@@ -30,6 +44,12 @@ export interface ExerciseTemplate {
   name: string;
   muscleGroup: MuscleGroup;
   equipment: Equipment;
+  category?: SessionType;
+  sanskritName?: string;
+  focusArea?: string;
+  defaultHoldSec?: number;
+  bothSides?: boolean;
+  breathCue?: string;
   isCustom?: boolean;
   notes?: string;
   images?: string[];
@@ -43,6 +63,7 @@ export interface RoutineSet {
   weight: number | '';
   reps: number | '';
   rpe?: number | '';
+  durationSec?: number;
 }
 
 export interface RoutineExercise {
@@ -51,6 +72,8 @@ export interface RoutineExercise {
   notes: string;
   restSeconds: number;
   supersetId?: string | null;
+  holdSeconds?: number;
+  bothSides?: boolean;
   sets: RoutineSet[];
 }
 
@@ -65,6 +88,8 @@ export interface Routine {
   folderId: string | null;
   title: string;
   notes: string;
+  sessionType?: SessionType;
+  yogaStyle?: YogaStyle;
   exercises: RoutineExercise[];
   updatedAt: string;
 }
@@ -81,6 +106,8 @@ export interface ActiveExercise {
   notes: string;
   restSeconds: number;
   supersetId?: string | null;
+  holdSeconds?: number;
+  bothSides?: boolean;
   sets: ActiveSet[];
 }
 
@@ -89,6 +116,8 @@ export interface ActiveWorkout {
   routineId: string | null;
   title: string;
   notes: string;
+  sessionType?: SessionType;
+  yogaStyle?: YogaStyle;
   startedAt: string; // ISO
   exercises: ActiveExercise[];
 }
@@ -105,6 +134,8 @@ export interface CompletedWorkout {
   routineId: string | null;
   title: string;
   notes: string;
+  sessionType?: SessionType;
+  yogaStyle?: YogaStyle;
   startedAt: string;
   endedAt: string;
   durationSec: number;
