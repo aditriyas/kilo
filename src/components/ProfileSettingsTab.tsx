@@ -361,7 +361,7 @@ export const ProfileSettingsTab: React.FC<Props> = ({
             onClick={handleDownloadCSV}
             className="h-10 rounded-md bg-white/6 hover:bg-white/12 text-xs font-bold text-[#ededed] flex items-center justify-center gap-1.5"
           >
-            <Download className="w-3.5 h-3.5" /> Export Hevy CSV
+            <Download className="w-3.5 h-3.5" /> Export Workouts CSV
           </button>
           <button
             onClick={handleDownloadJSON}
