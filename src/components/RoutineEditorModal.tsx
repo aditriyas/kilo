@@ -41,7 +41,15 @@ export const RoutineEditorModal: React.FC<Props> = ({
   const [exercises, setExercises] = useState<RoutineExercise[]>(initialRoutine?.exercises || []);
   const [showPicker, setShowPicker] = useState(false);
   const [reorderMode, setReorderMode] = useState(false);
-  const [draggingId, setDraggingId] = useState<string | null>(null);
+  const [dragState, setDragState] = useState<{
+    id: string;
+    startIdx: number;
+    currentIdx: number;
+    startY: number;
+    deltaY: number;
+  } | null>(null);
+
+  const ROW_PITCH = 60; // 52px row height + 8px gap
 
   const moveExercise = (from: number, to: number) => {
     if (from === to || to < 0 || to >= exercises.length) return;
@@ -53,24 +61,23 @@ export const RoutineEditorModal: React.FC<Props> = ({
     });
   };
 
-  // Live pointer drag-and-drop: holding the grip auto-collapses all cards and reorders in real time
+  // Smooth 60fps pointer drag: held item tracks cursor/finger 1:1 while other rows glide with cubic-bezier easing
   useEffect(() => {
-    if (!draggingId) return;
+    if (!dragState) return;
     const onMove = (e: PointerEvent) => {
-      const el = document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-ex-id]') as HTMLElement | null;
-      const targetId = el?.dataset.exId;
-      if (!targetId || targetId === draggingId) return;
-      setExercises((prev) => {
-        const from = prev.findIndex((x) => x.id === draggingId);
-        const to = prev.findIndex((x) => x.id === targetId);
-        if (from === -1 || to === -1 || from === to) return prev;
-        const next = [...prev];
-        const [moved] = next.splice(from, 1);
-        next.splice(to, 0, moved);
-        return next;
+      const deltaY = e.clientY - dragState.startY;
+      const offsetSlots = Math.round(deltaY / ROW_PITCH);
+      const targetIdx = Math.max(0, Math.min(exercises.length - 1, dragState.startIdx + offsetSlots));
+      setDragState((prev) => (prev ? { ...prev, deltaY, currentIdx: targetIdx } : null));
+    };
+    const onUp = () => {
+      setDragState((prev) => {
+        if (prev && prev.startIdx !== prev.currentIdx) {
+          moveExercise(prev.startIdx, prev.currentIdx);
+        }
+        return null;
       });
     };
-    const onUp = () => setDraggingId(null);
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onUp);
@@ -79,7 +86,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
     };
-  }, [draggingId]);
+  }, [Boolean(dragState), exercises.length]);
 
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e])), [allExercises]);
 
@@ -250,25 +257,48 @@ export const RoutineEditorModal: React.FC<Props> = ({
             </div>
           )}
 
+          <div className={reorderMode || dragState !== null ? 'space-y-2' : 'space-y-4'}>
           {exercises.map((ex, idx) => {
             const tmpl = exMap.get(ex.exerciseTemplateId);
-            const isDragging = draggingId === ex.id;
-            const isCompact = reorderMode || draggingId !== null;
+            const isDragging = dragState?.id === ex.id;
+            const isCompact = reorderMode || dragState !== null;
 
             // Hevy-style compact 1-line view (auto-activated while holding/dragging or in Reorder mode)
             if (isCompact) {
+              let shiftY = 0;
+              if (dragState && !isDragging) {
+                if (dragState.startIdx < dragState.currentIdx && idx > dragState.startIdx && idx <= dragState.currentIdx) {
+                  shiftY = -ROW_PITCH;
+                } else if (dragState.startIdx > dragState.currentIdx && idx >= dragState.currentIdx && idx < dragState.startIdx) {
+                  shiftY = ROW_PITCH;
+                }
+              }
+
               return (
                 <div
                   key={ex.id}
-                  data-ex-id={ex.id}
-                  className={`rounded-lg bg-[#1c1c1c] border ${
-                    isDragging ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/50 bg-[#232323]' : 'border-[#2e2e2e]'
-                  } px-3 py-2.5 flex items-center justify-between gap-3 select-none transition-colors`}
+                  style={{
+                    transform: isDragging
+                      ? `translateY(${dragState!.deltaY}px) scale(1.02)`
+                      : `translateY(${shiftY}px)`,
+                    zIndex: isDragging ? 20 : 1,
+                  }}
+                  className={`relative h-[52px] rounded-lg bg-[#1c1c1c] border ${
+                    isDragging
+                      ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/50 bg-[#232323] shadow-xl shadow-black/60'
+                      : 'border-[#2e2e2e] transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                  } px-3 flex items-center justify-between gap-3 select-none`}
                 >
                   <div
                     onPointerDown={(e) => {
                       e.preventDefault();
-                      setDraggingId(ex.id);
+                      setDragState({
+                        id: ex.id,
+                        startIdx: idx,
+                        currentIdx: idx,
+                        startY: e.clientY,
+                        deltaY: 0,
+                      });
                     }}
                     className="flex items-center gap-3 min-w-0 flex-1 touch-none cursor-grab active:cursor-grabbing"
                   >
@@ -311,7 +341,6 @@ export const RoutineEditorModal: React.FC<Props> = ({
               return (
                 <div
                   key={ex.id}
-                  data-ex-id={ex.id}
                   className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3 transition-colors"
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -320,7 +349,13 @@ export const RoutineEditorModal: React.FC<Props> = ({
                         type="button"
                         onPointerDown={(e) => {
                           e.preventDefault();
-                          setDraggingId(ex.id);
+                          setDragState({
+                            id: ex.id,
+                            startIdx: idx,
+                            currentIdx: idx,
+                            startY: e.clientY,
+                            deltaY: 0,
+                          });
                         }}
                         title="Hold & drag to reorder"
                         className="mt-0.5 p-0.5 text-[#606060] hover:text-[#ededed] touch-none cursor-grab active:cursor-grabbing shrink-0"
@@ -424,7 +459,6 @@ export const RoutineEditorModal: React.FC<Props> = ({
             return (
               <div
                 key={ex.id}
-                data-ex-id={ex.id}
                 className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3 transition-colors"
               >
                 <div className="flex items-start justify-between gap-2">
@@ -433,7 +467,13 @@ export const RoutineEditorModal: React.FC<Props> = ({
                       type="button"
                       onPointerDown={(e) => {
                         e.preventDefault();
-                        setDraggingId(ex.id);
+                        setDragState({
+                          id: ex.id,
+                          startIdx: idx,
+                          currentIdx: idx,
+                          startY: e.clientY,
+                          deltaY: 0,
+                        });
                       }}
                       title="Hold & drag to reorder"
                       className="mt-0.5 p-0.5 text-[#606060] hover:text-[#ededed] touch-none cursor-grab active:cursor-grabbing shrink-0"
@@ -579,6 +619,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
               </div>
             );
           })}
+          </div>
 
           <button
             onClick={() => setShowPicker(true)}
