@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Plus, Trash2, X, Clock, Sparkles, Dumbbell } from 'lucide-react';
+import { Plus, Trash2, X, Clock, Sparkles, Dumbbell, GripVertical, ChevronUp, ChevronDown } from 'lucide-react';
 import type { ExerciseTemplate, Routine, RoutineExercise, RoutineFolder, SessionType, SetType, YogaStyle } from '../types';
 import { YOGA_STYLES, isYogaSession } from '../data/yoga';
 import { uid } from '../lib/store';
@@ -39,6 +39,18 @@ export const RoutineEditorModal: React.FC<Props> = ({
   const [notes, setNotes] = useState(initialRoutine?.notes || '');
   const [exercises, setExercises] = useState<RoutineExercise[]>(initialRoutine?.exercises || []);
   const [showPicker, setShowPicker] = useState(false);
+  const [dragIdx, setDragIdx] = useState<number | null>(null);
+  const [overIdx, setOverIdx] = useState<number | null>(null);
+
+  const moveExercise = (from: number, to: number) => {
+    if (from === to || to < 0 || to >= exercises.length) return;
+    setExercises((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(from, 1);
+      next.splice(to, 0, moved);
+      return next;
+    });
+  };
 
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e])), [allExercises]);
 
@@ -184,27 +196,89 @@ export const RoutineEditorModal: React.FC<Props> = ({
 
           {exercises.map((ex, idx) => {
             const tmpl = exMap.get(ex.exerciseTemplateId);
+            const isDragging = dragIdx === idx;
+            const isDropTarget = overIdx === idx && dragIdx !== null && dragIdx !== idx;
+            const dndProps = {
+              draggable: true,
+              onDragStart: (e: React.DragEvent) => {
+                setDragIdx(idx);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', String(idx));
+              },
+              onDragOver: (e: React.DragEvent) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (overIdx !== idx) setOverIdx(idx);
+              },
+              onDrop: (e: React.DragEvent) => {
+                e.preventDefault();
+                if (dragIdx !== null) moveExercise(dragIdx, idx);
+                setDragIdx(null);
+                setOverIdx(null);
+              },
+              onDragEnd: () => {
+                setDragIdx(null);
+                setOverIdx(null);
+              },
+            };
+            const cardBorder = isDropTarget
+              ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/45'
+              : 'border-[#2e2e2e]';
+
             if (sessionType === 'yoga') {
               const holdSec = ex.holdSeconds || ex.sets[0]?.durationSec || tmpl?.defaultHoldSec || 45;
               const both = Boolean(ex.bothSides);
               return (
-                <div key={ex.id} className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3">
+                <div
+                  key={ex.id}
+                  {...dndProps}
+                  className={`rounded-lg bg-[#1c1c1c] border ${cardBorder} ${isDragging ? 'opacity-50' : ''} p-4 space-y-3 transition-colors`}
+                >
                   <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <div className="text-sm font-semibold text-[#3ecf8e] flex items-center gap-2">
-                        <span className="text-[11px] font-mono text-[#707070]">{idx + 1}.</span>
-                        <span className="truncate">{tmpl?.name || ex.exerciseTemplateId}</span>
+                    <div className="flex items-start gap-2 min-w-0">
+                      <span
+                        title="Drag to reorder"
+                        className="mt-0.5 text-[#606060] hover:text-[#ededed] cursor-grab active:cursor-grabbing shrink-0"
+                      >
+                        <GripVertical className="w-4 h-4" />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="text-sm font-semibold text-[#3ecf8e] flex items-center gap-2">
+                          <span className="text-[11px] font-mono text-[#707070]">{idx + 1}.</span>
+                          <span className="truncate">{tmpl?.name || ex.exerciseTemplateId}</span>
+                        </div>
+                        {tmpl?.sanskritName && (
+                          <div className="text-[11px] italic text-[#707070] mt-0.5">{tmpl.sanskritName}</div>
+                        )}
                       </div>
-                      {tmpl?.sanskritName && (
-                        <div className="text-[11px] italic text-[#707070] mt-0.5">{tmpl.sanskritName}</div>
-                      )}
                     </div>
-                    <button
-                      onClick={() => setExercises((prev) => prev.filter((item) => item.id !== ex.id))}
-                      className="p-1.5 rounded-lg text-[#707070] hover:text-red-400"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    <div className="flex items-center gap-0.5 shrink-0">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => moveExercise(idx, idx - 1)}
+                        title="Move up"
+                        className="p-1 rounded text-[#707070] hover:text-[#ededed] disabled:opacity-25"
+                      >
+                        <ChevronUp className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === exercises.length - 1}
+                        onClick={() => moveExercise(idx, idx + 1)}
+                        title="Move down"
+                        className="p-1 rounded text-[#707070] hover:text-[#ededed] disabled:opacity-25"
+                      >
+                        <ChevronDown className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setExercises((prev) => prev.filter((item) => item.id !== ex.id))}
+                        className="p-1.5 rounded-lg text-[#707070] hover:text-red-400"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
@@ -263,33 +337,69 @@ export const RoutineEditorModal: React.FC<Props> = ({
 
             let normalCount = 0;
             return (
-              <div key={ex.id} className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3">
-                <div className="flex items-start justify-between">
-                  <div>
-                    <div className="text-sm font-bold text-[#3ecf8e]">{tmpl?.name || ex.exerciseTemplateId}</div>
-                    <label className="flex items-center gap-1 text-xs text-[#8f8f8f] mt-1">
-                      <Clock className="w-3.5 h-3.5 text-[#3ecf8e]" />
-                      <span>Rest:</span>
-                      <select
-                        value={ex.restSeconds}
-                        onChange={(e) => updateEx(ex.id, (c) => ({ ...c, restSeconds: Number(e.target.value) }))}
-                        className="bg-transparent text-[#3ecf8e] font-semibold outline-none"
-                      >
-                        <option className="bg-[#1c1c1c]" value={0}>OFF</option>
-                        <option className="bg-[#1c1c1c]" value={60}>1:00</option>
-                        <option className="bg-[#1c1c1c]" value={90}>1:30</option>
-                        <option className="bg-[#1c1c1c]" value={120}>2:00</option>
-                        <option className="bg-[#1c1c1c]" value={150}>2:30</option>
-                        <option className="bg-[#1c1c1c]" value={180}>3:00</option>
-                      </select>
-                    </label>
+              <div
+                key={ex.id}
+                {...dndProps}
+                className={`rounded-lg bg-[#1c1c1c] border ${cardBorder} ${isDragging ? 'opacity-50' : ''} p-4 space-y-3 transition-colors`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-start gap-2 min-w-0">
+                    <span
+                      title="Drag to reorder"
+                      className="mt-0.5 text-[#606060] hover:text-[#ededed] cursor-grab active:cursor-grabbing shrink-0"
+                    >
+                      <GripVertical className="w-4 h-4" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-[#3ecf8e] flex items-center gap-1.5">
+                        <span className="text-[11px] font-mono text-[#707070]">{idx + 1}.</span>
+                        <span className="truncate">{tmpl?.name || ex.exerciseTemplateId}</span>
+                      </div>
+                      <label className="flex items-center gap-1 text-xs text-[#8f8f8f] mt-1">
+                        <Clock className="w-3.5 h-3.5 text-[#3ecf8e]" />
+                        <span>Rest:</span>
+                        <select
+                          value={ex.restSeconds}
+                          onChange={(e) => updateEx(ex.id, (c) => ({ ...c, restSeconds: Number(e.target.value) }))}
+                          className="bg-transparent text-[#3ecf8e] font-semibold outline-none"
+                        >
+                          <option className="bg-[#1c1c1c]" value={0}>OFF</option>
+                          <option className="bg-[#1c1c1c]" value={60}>1:00</option>
+                          <option className="bg-[#1c1c1c]" value={90}>1:30</option>
+                          <option className="bg-[#1c1c1c]" value={120}>2:00</option>
+                          <option className="bg-[#1c1c1c]" value={150}>2:30</option>
+                          <option className="bg-[#1c1c1c]" value={180}>3:00</option>
+                        </select>
+                      </label>
+                    </div>
                   </div>
-                  <button
-                    onClick={() => setExercises((prev) => prev.filter((item) => item.id !== ex.id))}
-                    className="p-1.5 rounded-lg text-[#707070] hover:text-red-400"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  <div className="flex items-center gap-0.5 shrink-0">
+                    <button
+                      type="button"
+                      disabled={idx === 0}
+                      onClick={() => moveExercise(idx, idx - 1)}
+                      title="Move up"
+                      className="p-1 rounded text-[#707070] hover:text-[#ededed] disabled:opacity-25"
+                    >
+                      <ChevronUp className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={idx === exercises.length - 1}
+                      onClick={() => moveExercise(idx, idx + 1)}
+                      title="Move down"
+                      className="p-1 rounded text-[#707070] hover:text-[#ededed] disabled:opacity-25"
+                    >
+                      <ChevronDown className="w-4 h-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setExercises((prev) => prev.filter((item) => item.id !== ex.id))}
+                      className="p-1.5 rounded-lg text-[#707070] hover:text-red-400"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-1.5">
