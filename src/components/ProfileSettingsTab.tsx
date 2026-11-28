@@ -253,24 +253,29 @@ export const ProfileSettingsTab: React.FC<Props> = ({
         <div className="flex items-center gap-2 text-sm font-bold text-[#ededed]">
           <Scale className="w-4 h-4 text-[#3ecf8e]" /> Body Measurements
         </div>
-        <form onSubmit={handleAddMeasurement} className="grid grid-cols-[1fr_1fr_auto] gap-2">
+        <form onSubmit={handleAddMeasurement} className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
           <input
             type="number"
+            inputMode="decimal"
             step="0.1"
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
             placeholder={`Weight (${state.preferences.weightUnit})`}
-            className="h-10 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] outline-none focus:border-[#3ecf8e]"
+            className="h-10 w-full min-w-0 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] outline-none focus:border-[#3ecf8e]"
           />
           <input
             type="number"
+            inputMode="decimal"
             step="0.1"
             value={bf}
             onChange={(e) => setBf(e.target.value)}
             placeholder="Body Fat %"
-            className="h-10 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] outline-none focus:border-[#3ecf8e]"
+            className="h-10 w-full min-w-0 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] outline-none focus:border-[#3ecf8e]"
           />
-          <button type="submit" className="px-4 h-10 rounded-md bg-[#006239] text-[#ededed] text-xs font-bold">
+          <button
+            type="submit"
+            className="col-span-2 sm:col-span-1 px-4 h-10 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-[#ededed] text-xs font-bold"
+          >
             Log
           </button>
         </form>

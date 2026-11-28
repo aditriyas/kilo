@@ -563,7 +563,7 @@ export default function App() {
       </aside>
 
       {/* Main Content */}
-      <main className="flex-1 md:pl-56 pb-20 md:pb-12">
+      <main className="flex-1 md:pl-56 pt-[env(safe-area-inset-top)] pb-20 md:pb-12 overflow-x-hidden">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
           {tab === 'workout' && (
             <RoutinesTab

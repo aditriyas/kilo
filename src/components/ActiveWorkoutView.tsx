@@ -231,7 +231,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
   return (
     <div className="fixed inset-0 z-40 bg-[#121212] flex flex-col">
       {/* Top Sticky Live Workout Bar */}
-      <header className="shrink-0 bg-[#171717]/95 backdrop-blur-md border-b border-[#2e2e2e] px-4 py-3">
+      <header className="shrink-0 bg-[#171717]/95 backdrop-blur-md border-b border-[#2e2e2e] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -411,7 +411,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
 
                 {/* Sets Table */}
                 <div className="px-3 pb-3">
-                  <div className="grid grid-cols-[44px_1fr_76px_68px_46px_32px] gap-2 px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#707070] text-center">
+                  <div className="grid grid-cols-[36px_minmax(0,1fr)_64px_56px_40px_28px] sm:grid-cols-[44px_minmax(0,1fr)_76px_68px_46px_32px] gap-1.5 sm:gap-2 px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#707070] text-center">
                     <div>SET</div>
                     <div className="text-left pl-1">PREVIOUS</div>
                     <div>{weightUnit.toUpperCase()}</div>
@@ -426,7 +426,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                       return (
                         <div
                           key={s.id}
-                          className={`grid grid-cols-[44px_1fr_76px_68px_46px_32px] gap-2 items-center px-1 py-1.5 rounded-md transition-colors ${
+                          className={`grid grid-cols-[36px_minmax(0,1fr)_64px_56px_40px_28px] sm:grid-cols-[44px_minmax(0,1fr)_76px_68px_46px_32px] gap-1.5 sm:gap-2 items-center px-1 py-1.5 rounded-md transition-colors ${
                             s.completed ? 'bg-emerald-500/12' : 'bg-white/[0.02]'
                           }`}
                         >

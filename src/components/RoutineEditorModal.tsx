@@ -96,7 +96,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-[#121212] flex flex-col">
-      <header className="shrink-0 bg-[#1c1c1c] border-b border-[#2e2e2e] px-4 py-3.5">
+      <header className="shrink-0 bg-[#1c1c1c] border-b border-[#2e2e2e] px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))]">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
           <button onClick={onClose} className="text-sm font-semibold text-[#8f8f8f] hover:text-[#ededed]">
             Cancel
@@ -114,7 +114,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
         </div>
       </header>
 
-      <main className="flex-1 overflow-y-auto px-4 py-5">
+      <main className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-5">
         <div className="max-w-3xl mx-auto space-y-4 pb-16">
           <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3">
             {/* Strength vs Yoga Flow Type Toggle */}
@@ -293,7 +293,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="grid grid-cols-[44px_1fr_1fr_32px] gap-2 text-[10px] font-bold uppercase text-[#707070] text-center">
+                  <div className="grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)_32px] gap-2 text-[10px] font-bold uppercase text-[#707070] text-center">
                     <div>SET</div>
                     <div>TARGET {weightUnit.toUpperCase()}</div>
                     <div>TARGET REPS</div>
@@ -302,7 +302,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                   {ex.sets.map((s) => {
                     if (s.type === 'normal') normalCount++;
                     return (
-                      <div key={s.id} className="grid grid-cols-[44px_1fr_1fr_32px] gap-2 items-center">
+                      <div key={s.id} className="grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)_32px] gap-2 items-center">
                         <button
                           onClick={() =>
                             updateEx(ex.id, (c) => ({
@@ -320,6 +320,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                         </button>
                         <input
                           type="number"
+                          inputMode="decimal"
                           step="any"
                           value={s.weight}
                           placeholder="—"
@@ -331,10 +332,11 @@ export const RoutineEditorModal: React.FC<Props> = ({
                               ),
                             }))
                           }
-                          className="h-9 rounded-lg bg-[#121212] border border-[#2e2e2e] text-center text-sm font-bold text-[#ededed] outline-none focus:border-[#3ecf8e]"
+                          className="h-9 w-full min-w-0 rounded-lg bg-[#121212] border border-[#2e2e2e] text-center text-sm font-bold text-[#ededed] outline-none focus:border-[#3ecf8e]"
                         />
                         <input
                           type="number"
+                          inputMode="numeric"
                           value={s.reps}
                           placeholder="10"
                           onChange={(e) =>
@@ -345,7 +347,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                               ),
                             }))
                           }
-                          className="h-9 rounded-lg bg-[#121212] border border-[#2e2e2e] text-center text-sm font-bold text-[#ededed] outline-none focus:border-[#3ecf8e]"
+                          className="h-9 w-full min-w-0 rounded-lg bg-[#121212] border border-[#2e2e2e] text-center text-sm font-bold text-[#ededed] outline-none focus:border-[#3ecf8e]"
                         />
                         <button
                           onClick={() =>

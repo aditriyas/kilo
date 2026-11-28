@@ -119,37 +119,47 @@ export function importHevyCSV(
 
   const resolveExercise = (exTitle: string): string => {
     const key = norm(exTitle);
+    // Exact full-name match ONLY (never strip equipment/variation like "(Assisted)" or "(Smith Machine)")
     const exact = exByNorm.get(key);
     if (exact) return exact.id;
-    // Try stripping parenthetical equipment for fuzzy match
-    const stripped = norm(exTitle.replace(/\(.*?\)/g, ''));
-    for (const ex of existingExercises) {
-      if (norm(ex.name.replace(/\(.*?\)/g, '')) === stripped && stripped.length > 4) {
-        exByNorm.set(key, ex);
-        return ex.id;
-      }
-    }
-    // Smart muscle group inference for custom Hevy exercises
+
+    // Smart muscle group & equipment inference for any Hevy exercise not yet in builtin DB
     const low = exTitle.toLowerCase();
     let guessedMuscle: ExerciseTemplate['muscleGroup'] = 'Full Body';
     if (/bench|chest|pec|fly|push up|pushup/.test(low)) guessedMuscle = 'Chest';
-    else if (/row|pulldown|pull up|pullup|lat|deadlift|shrug|back/.test(low)) guessedMuscle = 'Back';
+    else if (/row|pulldown|pull up|pullup|chin up|chinup|lat|deadlift|shrug|back/.test(low)) guessedMuscle = 'Back';
     else if (/shoulder|lateral|delt|overhead|arnold|military|face pull/.test(low)) guessedMuscle = 'Shoulders';
     else if (/bicep|curl|hammer|preacher/.test(low)) guessedMuscle = 'Biceps';
     else if (/tricep|pushdown|skullcrusher|dip|extension.*cable/.test(low)) guessedMuscle = 'Triceps';
     else if (/squat|leg press|leg extension|lunge|quad/.test(low)) guessedMuscle = 'Quadriceps';
     else if (/rdl|romanian|leg curl|hamstring/.test(low)) guessedMuscle = 'Hamstrings';
-    else if (/hip thrust|glute|abduction/.test(low)) guessedMuscle = 'Glutes';
+    else if (/hip thrust|glute|abduction|adduction/.test(low)) guessedMuscle = 'Glutes';
     else if (/calf|calves/.test(low)) guessedMuscle = 'Calves';
     else if (/crunch|plank|ab |abs|core|leg raise/.test(low)) guessedMuscle = 'Core';
     else if (/run|treadmill|bike|cardio|walk/.test(low)) guessedMuscle = 'Cardio';
 
-    // Create custom exercise so nothing is lost
+    let guessedEquip: ExerciseTemplate['equipment'] = 'Other';
+    if (/smith/.test(low)) guessedEquip = 'Smith Machine';
+    else if (/cable/.test(low)) guessedEquip = 'Cable';
+    else if (/dumbbell/.test(low)) guessedEquip = 'Dumbbell';
+    else if (/barbell|ez bar/.test(low)) guessedEquip = 'Barbell';
+    else if (/machine|assisted/.test(low)) guessedEquip = 'Machine';
+    else if (/kettlebell/.test(low)) guessedEquip = 'Kettlebell';
+    else if (/band/.test(low)) guessedEquip = 'Bands';
+    else if (/bodyweight/.test(low)) guessedEquip = 'Bodyweight';
+
+    const slug = exTitle
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .slice(0, 48);
+
+    // Preserve the exact Hevy exercise name so variations are NEVER wrongly converted
     const created: ExerciseTemplate = {
-      id: uid('ex-hevy'),
+      id: `ex-hevy-${slug}`,
       name: exTitle.trim(),
       muscleGroup: guessedMuscle,
-      equipment: 'Other',
+      equipment: guessedEquip,
       isCustom: true,
     };
     exByNorm.set(key, created);

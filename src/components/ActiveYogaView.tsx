@@ -284,7 +284,7 @@ export const ActiveYogaView: React.FC<Props> = ({
   return (
     <div className="fixed inset-0 z-50 bg-[#121212] flex flex-col">
       {/* Top Bar */}
-      <header className="shrink-0 bg-[#171717] border-b border-[#2e2e2e] px-4 py-3">
+      <header className="shrink-0 bg-[#171717] border-b border-[#2e2e2e] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <button
