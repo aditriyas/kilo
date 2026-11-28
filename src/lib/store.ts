@@ -283,6 +283,18 @@ export async function pullCloudState(userId: string): Promise<Partial<AppState> 
   }
 }
 
+export async function deleteCloudRow(
+  table: 'workouts' | 'routines' | 'routine_folders' | 'custom_exercises' | 'body_measurements',
+  id: string
+): Promise<void> {
+  if (!supabase) return;
+  try {
+    await supabase.from(table).delete().eq('id', id);
+  } catch {
+    // ignore offline delete
+  }
+}
+
 export async function pushCloudState(
   userId: string,
   state: AppState,
@@ -291,6 +303,16 @@ export async function pushCloudState(
   avatarUrl?: string
 ): Promise<{ ok: boolean; error?: string }> {
   if (!supabase) return { ok: false, error: 'Supabase not configured' };
+  const prefix = userId.slice(0, 8);
+  const scopeId = (id: string) => {
+    // Prevent primary key collisions between different users on default seed or deterministic Hevy IDs
+    if (id.startsWith(`${prefix}-`)) return id;
+    if (id.startsWith('folder-ppl') || id.startsWith('routine-push') || id.startsWith('routine-pull') || id.startsWith('routine-legs') || id.startsWith('hevy-')) {
+      return `${prefix}-${id}`;
+    }
+    return id;
+  };
+
   try {
     const pRes = await supabase.from('user_profiles').upsert({
       id: userId,
@@ -303,23 +325,27 @@ export async function pushCloudState(
     });
     if (pRes.error) return { ok: false, error: `Profile: ${pRes.error.message}` };
 
+    const folderIdSet = new Set(state.folders.map((f) => scopeId(f.id)));
     if (state.folders.length > 0) {
       const fRes = await supabase.from('routine_folders').upsert(
-        state.folders.map((f) => ({ id: f.id, user_id: userId, name: f.name, sort_order: f.sortOrder }))
+        state.folders.map((f) => ({ id: scopeId(f.id), user_id: userId, name: f.name, sort_order: f.sortOrder }))
       );
       if (fRes.error) return { ok: false, error: `Folders: ${fRes.error.message}` };
     }
 
     if (state.routines.length > 0) {
-      const rRows = state.routines.map((r) => ({
-        id: r.id,
-        user_id: userId,
-        folder_id: r.folderId && state.folders.some((f) => f.id === r.folderId) ? r.folderId : null,
-        title: r.title,
-        notes: r.notes || '',
-        exercises: r.exercises,
-        updated_at: r.updatedAt,
-      }));
+      const rRows = state.routines.map((r) => {
+        const mappedFolder = r.folderId ? scopeId(r.folderId) : null;
+        return {
+          id: scopeId(r.id),
+          user_id: userId,
+          folder_id: mappedFolder && folderIdSet.has(mappedFolder) ? mappedFolder : null,
+          title: r.title,
+          notes: r.notes || '',
+          exercises: r.exercises,
+          updated_at: r.updatedAt,
+        };
+      });
       for (let i = 0; i < rRows.length; i += 40) {
         const rRes = await supabase.from('routines').upsert(rRows.slice(i, i + 40));
         if (rRes.error) return { ok: false, error: `Routines: ${rRes.error.message}` };
@@ -328,9 +354,9 @@ export async function pushCloudState(
 
     if (state.workouts.length > 0) {
       const wRows = state.workouts.map((w) => ({
-        id: w.id,
+        id: scopeId(w.id),
         user_id: userId,
-        routine_id: w.routineId,
+        routine_id: w.routineId ? scopeId(w.routineId) : null,
         title: w.title,
         notes: w.notes || '',
         started_at: w.startedAt,

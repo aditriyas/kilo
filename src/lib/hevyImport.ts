@@ -239,8 +239,12 @@ export function importHevyCSV(
       }
     }
 
+    const slug = (s: string) =>
+      s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 32);
+    const deterministicId = `hevy-${slug(wAcc.title)}-${startDate.getTime()}`;
+
     workouts.push({
-      id: uid('hevy-w'),
+      id: deterministicId,
       routineId: null,
       title: wAcc.title,
       notes: wAcc.notes,

@@ -20,6 +20,7 @@ interface Props {
   allExercises: ExerciseTemplate[];
   user: CloudUser | null;
   syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  syncError?: string;
   onOpenAuth: () => void;
   onGoogleLogin: () => void;
   onLogout: () => void;
@@ -35,6 +36,7 @@ export const ProfileSettingsTab: React.FC<Props> = ({
   allExercises,
   user,
   syncStatus,
+  syncError,
   onOpenAuth,
   onGoogleLogin,
   onLogout,
@@ -163,20 +165,27 @@ export const ProfileSettingsTab: React.FC<Props> = ({
         </div>
 
         {user ? (
-          <div className="flex gap-2.5">
-            <button
-              onClick={onSyncNow}
-              className="flex-1 h-10 rounded-md bg-[#1c1c1c] hover:bg-[#232323] text-[#3ecf8e] text-xs font-bold flex items-center justify-center gap-1.5"
-            >
-              <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-              Sync Now
-            </button>
-            <button
-              onClick={onLogout}
-              className="px-4 h-10 rounded-md bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-bold flex items-center gap-1.5"
-            >
-              <LogOut className="w-3.5 h-3.5" /> Sign Out
-            </button>
+          <div className="space-y-2.5">
+            {syncError && (
+              <div className="p-2.5 rounded-md bg-red-500/10 border border-red-500/25 text-xs text-red-400">
+                Sync error: {syncError}
+              </div>
+            )}
+            <div className="flex gap-2.5">
+              <button
+                onClick={onSyncNow}
+                className="flex-1 h-10 rounded-md bg-[#232323] hover:bg-[#2a2a2a] border border-[#363636] text-[#3ecf8e] text-xs font-semibold flex items-center justify-center gap-1.5"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
+                Sync Now
+              </button>
+              <button
+                onClick={onLogout}
+                className="px-4 h-10 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-400 text-xs font-semibold flex items-center justify-center gap-1.5"
+              >
+                <LogOut className="w-3.5 h-3.5" /> Sign Out
+              </button>
+            </div>
           </div>
         ) : (
           <div className="space-y-2.5">

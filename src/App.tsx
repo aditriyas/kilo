@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dumbbell, History, BookOpen, User, Play } from 'lucide-react';
 import type { ActiveWorkout, AppState, CompletedWorkout, ExerciseTemplate, Routine } from './types';
 import {
+  deleteCloudRow,
   getAllExercises,
   getPreviousPerformance,
   loadLocalState,
@@ -40,6 +41,7 @@ export default function App() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [user, setUser] = useState<CloudUser | null>(null);
   const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [syncError, setSyncError] = useState<string>('');
   const syncTimer = useRef<number | null>(null);
   const hydratingRef = useRef(false);
 
@@ -84,6 +86,7 @@ export default function App() {
         setSyncStatus('syncing');
         const res = await pushCloudState(user.id, state, user.email, user.fullName, user.avatarUrl);
         setSyncStatus(res.ok ? 'synced' : 'error');
+        setSyncError(res.ok ? '' : res.error || 'Sync failed');
       }, 600);
     }
   }, [state, user]);
@@ -136,12 +139,15 @@ export default function App() {
         if (merged.workouts.length > (cloud.workouts?.length || 0)) {
           const res = await pushCloudState(u.id, merged, u.email, u.fullName, u.avatarUrl);
           setSyncStatus(res.ok ? 'synced' : 'error');
+          setSyncError(res.ok ? '' : res.error || 'Sync failed');
         } else {
           setSyncStatus('synced');
+          setSyncError('');
         }
       } else {
         const res = await pushCloudState(u.id, local, u.email, u.fullName, u.avatarUrl);
         setSyncStatus(res.ok ? 'synced' : 'error');
+        setSyncError(res.ok ? '' : res.error || 'Sync failed');
       }
       hydratingRef.current = false;
     };
@@ -170,6 +176,7 @@ export default function App() {
     setSyncStatus('syncing');
     const res = await pushCloudState(user.id, state, user.email, user.fullName, user.avatarUrl);
     setSyncStatus(res.ok ? 'synced' : 'error');
+    setSyncError(res.ok ? '' : res.error || 'Sync failed');
   };
 
   const startEmptyWorkout = () => {
@@ -313,8 +320,18 @@ export default function App() {
                 {user.fullName || user.email?.split('@')[0] || 'Account'}
               </div>
               <div className="text-[10px] font-mono text-[#8f8f8f] flex items-center gap-1.5 mt-0.5">
-                <span className={`w-1.5 h-1.5 rounded-full ${syncStatus === 'syncing' ? 'bg-amber-400 animate-pulse' : 'bg-[#3ecf8e]'}`} />
-                <span className="truncate">{syncStatus === 'syncing' ? 'syncing...' : 'cloud synced'}</span>
+                <span
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    syncStatus === 'error'
+                      ? 'bg-red-500'
+                      : syncStatus === 'syncing'
+                      ? 'bg-amber-400 animate-pulse'
+                      : 'bg-[#3ecf8e]'
+                  }`}
+                />
+                <span className="truncate">
+                  {syncStatus === 'error' ? 'sync error' : syncStatus === 'syncing' ? 'syncing...' : 'cloud synced'}
+                </span>
               </div>
             </div>
           </button>
@@ -349,22 +366,24 @@ export default function App() {
                   ],
                 }))
               }
-              onDeleteRoutine={(id) =>
-                setState((prev) => ({ ...prev, routines: prev.routines.filter((r) => r.id !== id) }))
-              }
+              onDeleteRoutine={(id) => {
+                if (user) deleteCloudRow('routines', id);
+                setState((prev) => ({ ...prev, routines: prev.routines.filter((r) => r.id !== id) }));
+              }}
               onCreateFolder={(name) =>
                 setState((prev) => ({
                   ...prev,
                   folders: [...prev.folders, { id: uid('folder'), name, sortOrder: prev.folders.length }],
                 }))
               }
-              onDeleteFolder={(id) =>
+              onDeleteFolder={(id) => {
+                if (user) deleteCloudRow('routine_folders', id);
                 setState((prev) => ({
                   ...prev,
                   folders: prev.folders.filter((f) => f.id !== id),
                   routines: prev.routines.map((r) => (r.folderId === id ? { ...r, folderId: null } : r)),
-                }))
-              }
+                }));
+              }}
             />
           )}
 
@@ -373,9 +392,10 @@ export default function App() {
               workouts={state.workouts}
               allExercises={allExercises}
               weightUnit={state.preferences.weightUnit}
-              onDeleteWorkout={(id) =>
-                setState((prev) => ({ ...prev, workouts: prev.workouts.filter((w) => w.id !== id) }))
-              }
+              onDeleteWorkout={(id) => {
+                if (user) deleteCloudRow('workouts', id);
+                setState((prev) => ({ ...prev, workouts: prev.workouts.filter((w) => w.id !== id) }));
+              }}
             />
           )}
 
@@ -394,6 +414,7 @@ export default function App() {
               allExercises={allExercises}
               user={user}
               syncStatus={syncStatus}
+              syncError={syncError}
               onOpenAuth={() => setShowAuthModal(true)}
               onGoogleLogin={handleGoogleLogin}
               onLogout={handleLogout}
@@ -403,9 +424,11 @@ export default function App() {
               onImportState={(next) => setState(next)}
               onImportHevyResult={(res) => {
                 setState((prev) => {
+                  const seenIds = new Set(res.workouts.map((w) => w.id));
+                  const dedupedPrev = prev.workouts.filter((w) => !seenIds.has(w.id));
                   const next: AppState = {
                     ...prev,
-                    workouts: [...res.workouts, ...prev.workouts].sort(
+                    workouts: [...res.workouts, ...dedupedPrev].sort(
                       (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
                     ),
                     customExercises: [...res.newCustomExercises, ...prev.customExercises],
@@ -415,9 +438,10 @@ export default function App() {
                   saveLocalState(next);
                   if (user && supabase) {
                     setSyncStatus('syncing');
-                    pushCloudState(user.id, next, user.email, user.fullName, user.avatarUrl).then((r) =>
-                      setSyncStatus(r.ok ? 'synced' : 'error')
-                    );
+                    pushCloudState(user.id, next, user.email, user.fullName, user.avatarUrl).then((r) => {
+                      setSyncStatus(r.ok ? 'synced' : 'error');
+                      setSyncError(r.ok ? '' : r.error || 'Sync failed');
+                    });
                   }
                   return next;
                 });
