@@ -4,6 +4,32 @@ import { SEED_YOGA_FOLDERS, SEED_YOGA_ROUTINES, YOGA_POSES, isYogaSession } from
 import { supabase } from './supabase';
 
 const STORAGE_KEY = 'hevy_webapp_state_v1';
+const PENDING_WORKOUTS_KEY = 'kilo_pending_workouts_v1';
+
+export function getPendingWorkoutIds(): Set<string> {
+  try {
+    const raw = localStorage.getItem(PENDING_WORKOUTS_KEY);
+    if (!raw) return new Set();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? new Set(arr) : new Set();
+  } catch {
+    return new Set();
+  }
+}
+
+export function addPendingWorkoutId(id: string): void {
+  try {
+    const cur = getPendingWorkoutIds();
+    cur.add(id);
+    localStorage.setItem(PENDING_WORKOUTS_KEY, JSON.stringify(Array.from(cur)));
+  } catch {}
+}
+
+export function clearPendingWorkoutIds(): void {
+  try {
+    localStorage.removeItem(PENDING_WORKOUTS_KEY);
+  } catch {}
+}
 
 export function uid(prefix = 'id'): string {
   return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
@@ -47,13 +73,13 @@ export function clearLocalState(): void {
   }
 }
 
-export function loadLocalState(): AppState {
+export function loadRawLocalState(): AppState | null {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return getDefaultState();
+    if (!raw) return null;
     const parsed = JSON.parse(raw);
     return {
-      ...getDefaultState(),
+      ...getEmptyState(),
       ...parsed,
       preferences: {
         ...getDefaultState().preferences,
@@ -61,8 +87,12 @@ export function loadLocalState(): AppState {
       },
     };
   } catch {
-    return getDefaultState();
+    return null;
   }
+}
+
+export function loadLocalState(): AppState {
+  return loadRawLocalState() ?? getDefaultState();
 }
 
 export function saveLocalState(state: AppState): void {
@@ -285,8 +315,12 @@ export function exportWorkoutsToHevyCSV(workouts: CompletedWorkout[], allExercis
 
 // ---------- Cloud Sync with Supabase ----------
 
-export async function pullCloudState(userId: string): Promise<Partial<AppState> | null> {
-  if (!supabase) return null;
+export type PullCloudResult =
+  | { status: 'ok'; isExistingUser: boolean; data: Partial<AppState> }
+  | { status: 'error' };
+
+export async function pullCloudState(userId: string): Promise<PullCloudResult> {
+  if (!supabase) return { status: 'error' };
   try {
     const [foldersRes, routinesRes, workoutsRes, customExRes, measRes, profRes] = await Promise.all([
       supabase.from('routine_folders').select('*').eq('user_id', userId).order('sort_order'),
@@ -297,7 +331,9 @@ export async function pullCloudState(userId: string): Promise<Partial<AppState> 
       supabase.from('user_profiles').select('*').eq('id', userId).maybeSingle(),
     ]);
 
-    if (foldersRes.error || routinesRes.error || workoutsRes.error) return null;
+    if (foldersRes.error || routinesRes.error || workoutsRes.error || profRes.error) {
+      return { status: 'error' };
+    }
 
     const folders = (foldersRes.data || []).map((f) => ({
       id: f.id,
@@ -353,26 +389,33 @@ export async function pullCloudState(userId: string): Promise<Partial<AppState> 
       notes: m.notes || '',
     }));
 
-    // If cloud is completely empty (brand new user), return null so local seed can be pushed up
-    if (folders.length === 0 && routines.length === 0 && workouts.length === 0 && customExercises.length === 0) {
-      return null;
-    }
+    const isExistingUser =
+      Boolean(profRes.data) ||
+      folders.length > 0 ||
+      routines.length > 0 ||
+      workouts.length > 0 ||
+      customExercises.length > 0 ||
+      measurements.length > 0;
 
     return {
-      folders,
-      routines,
-      workouts,
-      customExercises,
-      measurements,
-      preferences: profRes.data
-        ? {
-            weightUnit: profRes.data.weight_unit || 'kg',
-            defaultRestSec: profRes.data.default_rest_sec || 90,
-          }
-        : undefined,
+      status: 'ok',
+      isExistingUser,
+      data: {
+        folders,
+        routines,
+        workouts,
+        customExercises,
+        measurements,
+        preferences: profRes.data
+          ? {
+              weightUnit: profRes.data.weight_unit || 'kg',
+              defaultRestSec: profRes.data.default_rest_sec || 90,
+            }
+          : undefined,
+      },
     };
   } catch {
-    return null;
+    return { status: 'error' };
   }
 }
 

@@ -2,15 +2,20 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Dumbbell, History, BookOpen, User, Play } from 'lucide-react';
 import type { ActiveWorkout, AppState, CompletedWorkout, ExerciseTemplate, Routine } from './types';
 import {
+  addPendingWorkoutId,
   clearLocalState,
+  clearPendingWorkoutIds,
   dedupeById,
   dedupeWorkouts,
   deleteCloudRow,
   getAllExercises,
+  getDefaultState,
   getEmptyState,
   getLatestBodyWeightKg,
+  getPendingWorkoutIds,
   getPreviousPerformance,
   loadLocalState,
+  loadRawLocalState,
   pullCloudState,
   pushCloudState,
   saveLocalState,
@@ -174,6 +179,7 @@ export default function App() {
       syncTimer.current = window.setTimeout(async () => {
         setSyncStatus('syncing');
         const res = await pushCloudState(user.id, state, user.email, user.fullName, user.avatarUrl);
+        if (res.ok) clearPendingWorkoutIds();
         setSyncStatus(res.ok ? 'synced' : 'error');
         setSyncError(res.ok ? '' : res.error || 'Sync failed');
       }, 600);
@@ -232,65 +238,88 @@ export default function App() {
       hydratingRef.current = true;
       setUser(u);
       setSyncStatus('syncing');
-      const cloud = await pullCloudState(u.id);
-      const rawLocal = loadLocalState();
-      // Normalize local seed/Hevy IDs to user-scoped IDs so they match cloud IDs cleanly
+      const pullRes = await pullCloudState(u.id);
+      const rawLocal = loadRawLocalState();
       const sc = (id: string) => scopeIdForUser(u.id, id);
-      const localFolders = dedupeById(rawLocal.folders.map((f) => ({ ...f, id: sc(f.id) })));
-      const localRoutines = dedupeById(
-        rawLocal.routines.map((r) => ({
-          ...r,
-          id: sc(r.id),
-          folderId: r.folderId ? sc(r.folderId) : null,
-        }))
-      );
-      const localWorkouts = rawLocal.workouts.map((w) => ({
-        ...w,
-        id: sc(w.id),
-        routineId: w.routineId ? sc(w.routineId) : null,
-      }));
-      const local: AppState = {
-        ...rawLocal,
-        folders: localFolders,
-        routines: localRoutines,
-        workouts: dedupeWorkouts(localWorkouts).unique,
-      };
 
-      if (cloud) {
-        const mergedFolders = dedupeById(
-          cloud.folders && cloud.folders.length > 0 ? mergeById(cloud.folders, local.folders) : local.folders
+      if (pullRes.status === 'error') {
+        // Offline / network error: keep local cache without pushing
+        setState(rawLocal ?? getEmptyState());
+        setSyncStatus('error');
+        setSyncError('Offline or unable to reach cloud');
+        hydratingRef.current = false;
+        setAuthReady(true);
+        return;
+      }
+
+      if (pullRes.isExistingUser) {
+        const cloud = pullRes.data;
+        // Deduplicate folders by name
+        const folderByName = new Map<string, string>();
+        const folderIdRemap = new Map<string, string>();
+        const cleanFolders = [];
+        for (const f of dedupeById(cloud.folders || [])) {
+          const key = f.name.trim().toLowerCase();
+          const keptId = folderByName.get(key);
+          if (keptId) {
+            folderIdRemap.set(f.id, keptId);
+            deleteCloudRow('routine_folders', f.id);
+          } else {
+            folderByName.set(key, f.id);
+            cleanFolders.push(f);
+          }
+        }
+
+        // Deduplicate routines by normalized title (keep newest)
+        const seenRoutineTitle = new Set<string>();
+        const cleanRoutines = [];
+        const sortedCloudRoutines = [...dedupeById(cloud.routines || [])].sort(
+          (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()
         );
-        const mergedRoutines = dedupeById(
-          cloud.routines && cloud.routines.length > 0 ? mergeById(cloud.routines, local.routines) : local.routines
-        );
+        for (const r of sortedCloudRoutines) {
+          const key = r.title.trim().toLowerCase();
+          if (seenRoutineTitle.has(key)) {
+            deleteCloudRow('routines', r.id);
+            continue;
+          }
+          seenRoutineTitle.add(key);
+          const mappedFolderId = r.folderId ? folderIdRemap.get(r.folderId) ?? r.folderId : null;
+          cleanRoutines.push({ ...r, folderId: mappedFolderId });
+        }
+
+        // Only merge local workouts that are genuinely pending offline sync on this device
+        const pendingIds = getPendingWorkoutIds();
+        const pendingLocalWorkouts = (rawLocal?.workouts || [])
+          .filter((w) => pendingIds.has(w.id) || pendingIds.has(sc(w.id)))
+          .map((w) => ({ ...w, id: sc(w.id), routineId: w.routineId ? sc(w.routineId) : null }));
+
         const cloudWorkoutIds = new Set((cloud.workouts || []).map((w) => w.id));
         const { unique: dedupedWorkouts, removedIds } = dedupeWorkouts(
-          mergeById(cloud.workouts || [], local.workouts).sort(
+          mergeById(cloud.workouts || [], pendingLocalWorkouts).sort(
             (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
           )
         );
-
-        // Clean up any duplicate workout rows that may exist in Supabase
         for (const dupId of removedIds) {
           if (cloudWorkoutIds.has(dupId)) {
             deleteCloudRow('workouts', dupId);
           }
         }
 
-        const merged: AppState = {
-          ...local,
-          folders: mergedFolders,
-          routines: mergedRoutines,
+        const syncedState: AppState = {
+          folders: cleanFolders,
+          routines: cleanRoutines,
           workouts: dedupedWorkouts,
-          customExercises: dedupeById(mergeById(cloud.customExercises || [], local.customExercises)),
-          measurements: dedupeById(mergeById(cloud.measurements || [], local.measurements)),
-          preferences: cloud.preferences ?? local.preferences,
+          customExercises: dedupeById(cloud.customExercises || []),
+          measurements: dedupeById(cloud.measurements || []),
+          activeWorkout: rawLocal?.activeWorkout || null,
+          preferences: cloud.preferences ?? rawLocal?.preferences ?? getDefaultState().preferences,
         };
-        setState(merged);
-        saveLocalState(merged);
-        // Push back if local had workouts/items not yet in cloud
-        if (merged.workouts.length > (cloud.workouts?.length || 0) - removedIds.length) {
-          const res = await pushCloudState(u.id, merged, u.email, u.fullName, u.avatarUrl);
+        setState(syncedState);
+        saveLocalState(syncedState);
+
+        if (pendingLocalWorkouts.length > 0) {
+          const res = await pushCloudState(u.id, syncedState, u.email, u.fullName, u.avatarUrl);
+          if (res.ok) clearPendingWorkoutIds();
           setSyncStatus(res.ok ? 'synced' : 'error');
           setSyncError(res.ok ? '' : res.error || 'Sync failed');
         } else {
@@ -298,9 +327,22 @@ export default function App() {
           setSyncError('');
         }
       } else {
-        setState(local);
-        saveLocalState(local);
-        const res = await pushCloudState(u.id, local, u.email, u.fullName, u.avatarUrl);
+        // Brand-new user (no user_profiles row in Supabase yet): seed starter templates
+        const base = rawLocal ?? getDefaultState();
+        const seeded: AppState = {
+          ...base,
+          folders: dedupeById(base.folders.map((f) => ({ ...f, id: sc(f.id) }))),
+          routines: dedupeById(
+            base.routines.map((r) => ({ ...r, id: sc(r.id), folderId: r.folderId ? sc(r.folderId) : null }))
+          ),
+          workouts: dedupeWorkouts(
+            base.workouts.map((w) => ({ ...w, id: sc(w.id), routineId: w.routineId ? sc(w.routineId) : null }))
+          ).unique,
+        };
+        setState(seeded);
+        saveLocalState(seeded);
+        const res = await pushCloudState(u.id, seeded, u.email, u.fullName, u.avatarUrl);
+        if (res.ok) clearPendingWorkoutIds();
         setSyncStatus(res.ok ? 'synced' : 'error');
         setSyncError(res.ok ? '' : res.error || 'Sync failed');
       }
@@ -312,6 +354,41 @@ export default function App() {
     const { data: sub } = supabase.auth.onAuthStateChange((_ev, session) => handleSession(session as never));
     return () => sub.subscription.unsubscribe();
   }, []);
+
+  // Auto-refresh from Supabase when returning to the PWA / browser tab
+  useEffect(() => {
+    if (!user || !supabase) return;
+    const onVisible = async () => {
+      if (document.visibilityState !== 'visible' || hydratingRef.current) return;
+      const pullRes = await pullCloudState(user.id);
+      if (pullRes.status !== 'ok' || !pullRes.isExistingUser) return;
+      const cloud = pullRes.data;
+      const pendingIds = getPendingWorkoutIds();
+      hydratingRef.current = true;
+      setState((prev) => {
+        const pendingLocal = prev.workouts.filter((w) => pendingIds.has(w.id));
+        const mergedWorkouts = dedupeWorkouts(
+          [...(cloud.workouts || []), ...pendingLocal].sort(
+            (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+          )
+        ).unique;
+        const next: AppState = {
+          folders: dedupeById(cloud.folders || []),
+          routines: dedupeById(cloud.routines || []),
+          workouts: mergedWorkouts,
+          customExercises: dedupeById(cloud.customExercises || []),
+          measurements: dedupeById(cloud.measurements || []),
+          activeWorkout: prev.activeWorkout,
+          preferences: cloud.preferences ?? prev.preferences,
+        };
+        saveLocalState(next);
+        return next;
+      });
+      hydratingRef.current = false;
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => document.removeEventListener('visibilitychange', onVisible);
+  }, [user]);
 
   const handleGoogleLogin = async () => {
     if (!supabase) return;
@@ -454,6 +531,7 @@ export default function App() {
   };
 
   const finishWorkout = (completed: CompletedWorkout, updateRoutine: boolean) => {
+    addPendingWorkoutId(completed.id);
     setState((prev) => {
       let nextRoutines = prev.routines;
       if (updateRoutine && completed.routineId) {
