@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useId, useMemo, useRef, useState } from 'react';
 import { Search, Plus, X, Dumbbell, Eye } from 'lucide-react';
 import type { Equipment, ExerciseTemplate, MuscleGroup } from '../types';
 import { uid } from '../lib/store';
+import { useDialogAccessibility } from '../lib/useDialogAccessibility';
 import { ExerciseMedia } from './ExerciseMedia';
 
 interface Props {
@@ -32,6 +33,15 @@ export const ExercisePickerModal: React.FC<Props> = ({
   const [query, setQuery] = useState('');
   const [muscle, setMuscle] = useState<MuscleGroup | 'All'>('All');
   const [previewEx, setPreviewEx] = useState<ExerciseTemplate | null>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  const previewHeading = useRef<HTMLHeadingElement>(null);
+  const previewTrigger = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const closePreview = () => {
+    setPreviewEx(null);
+    previewTrigger.current?.focus();
+  };
+  useDialogAccessibility(true, dialog, previewEx ? closePreview : onClose);
   const [limit, setLimit] = useState(60);
   const [creating, setCreating] = useState(false);
   const [newName, setNewName] = useState('');
@@ -75,9 +85,9 @@ export const ExercisePickerModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
-      <div className="w-full max-w-lg bg-[#1c1c1c] border border-[#2e2e2e] rounded-t-xl sm:rounded-lg shadow-xl shadow-black/60 flex flex-col max-h-[88vh] overflow-hidden">
+      <div ref={dialog} role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1} className="w-full max-w-lg bg-[#1c1c1c] border border-[#2e2e2e] rounded-t-xl sm:rounded-lg shadow-xl shadow-black/60 flex flex-col max-h-[88vh] overflow-hidden">
         <div className="flex items-center justify-between px-5 py-4 border-b border-[#2e2e2e]">
-          <h2 className="text-base font-bold text-[#ededed] flex items-center gap-2">
+          <h2 id={titleId} className="text-base font-bold text-[#ededed] flex items-center gap-2">
             <Dumbbell className="w-4 h-4 text-[#3ecf8e]" />
             {creating ? 'Create Custom Exercise' : 'Add Exercise'}
           </h2>
@@ -90,7 +100,7 @@ export const ExercisePickerModal: React.FC<Props> = ({
                 + Custom
               </button>
             )}
-            <button onClick={onClose} className="p-1.5 rounded-lg text-[#8f8f8f] hover:text-[#ededed] hover:bg-white/10">
+            <button aria-label="Close exercise picker" onClick={onClose} className="p-1.5 rounded-lg text-[#8f8f8f] hover:text-[#ededed] hover:bg-white/10">
               <X className="w-5 h-5" />
             </button>
           </div>
@@ -102,7 +112,7 @@ export const ExercisePickerModal: React.FC<Props> = ({
               <label className="block text-xs font-semibold text-[#8f8f8f] mb-1.5">Exercise Name</label>
               <input
                 type="text"
-                autoFocus
+                aria-label="Exercise name"
                 required
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
@@ -114,6 +124,7 @@ export const ExercisePickerModal: React.FC<Props> = ({
               <div>
                 <label className="block text-xs font-semibold text-[#8f8f8f] mb-1.5">Muscle Group</label>
                 <select
+                  aria-label="Muscle group"
                   value={newMuscle}
                   onChange={(e) => setNewMuscle(e.target.value as MuscleGroup)}
                   className="w-full h-11 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] focus:border-[#3ecf8e] outline-none"
@@ -126,6 +137,7 @@ export const ExercisePickerModal: React.FC<Props> = ({
               <div>
                 <label className="block text-xs font-semibold text-[#8f8f8f] mb-1.5">Equipment</label>
                 <select
+                  aria-label="Equipment"
                   value={newEquip}
                   onChange={(e) => setNewEquip(e.target.value as Equipment)}
                   className="w-full h-11 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] focus:border-[#3ecf8e] outline-none"
@@ -176,7 +188,8 @@ export const ExercisePickerModal: React.FC<Props> = ({
                 <Search className="w-4 h-4 text-[#707070] absolute left-3.5 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
-                  autoFocus
+                  data-dialog-focus
+                  aria-label="Search exercises"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder={category === 'yoga' ? 'Search yoga pose, Sanskrit, or focus area...' : 'Search exercise, muscle, or equipment...'}
@@ -200,22 +213,22 @@ export const ExercisePickerModal: React.FC<Props> = ({
               </div>
             </div>
 
-            <div className="flex-1 overflow-y-auto divide-y divide-[#262626]">
+            <div className="flex-1 overflow-y-auto overscroll-contain divide-y divide-[#262626]">
               {previewEx && (
                 <div className="p-4 bg-[#171717] border-b border-[#2e2e2e] space-y-3">
                   <div className="flex items-center justify-between">
                     <div>
-                      <div className="text-sm font-bold text-[#ededed]">{previewEx.name}</div>
+                      <h3 ref={previewHeading} tabIndex={-1} className="text-sm font-bold text-[#ededed]">{previewEx.name}</h3>
                       <div className="text-xs text-[#8f8f8f]">{previewEx.muscleGroup} · {previewEx.equipment}</div>
                     </div>
-                    <button onClick={() => setPreviewEx(null)} className="text-[#8f8f8f] hover:text-[#ededed] p-1">
+                    <button aria-label="Close form guide" onClick={closePreview} className="text-[#8f8f8f] hover:text-[#ededed] p-1">
                       <X className="w-4 h-4" />
                     </button>
                   </div>
-                  <ExerciseMedia images={previewEx.images} name={previewEx.name} size="hero" />
+                  {Boolean(previewEx.images?.length) && <ExerciseMedia images={previewEx.images} name={previewEx.name} size="hero" />}
                   {previewEx.instructions && previewEx.instructions.length > 0 && (
-                    <ol className="text-xs text-[#b4b4b4] space-y-1 list-decimal list-inside max-h-28 overflow-y-auto">
-                      {previewEx.instructions.slice(0, 5).map((step, i) => (
+                    <ol className="text-xs text-[#b4b4b4] space-y-1 list-decimal list-inside leading-relaxed">
+                      {previewEx.instructions.map((step, i) => (
                         <li key={i}>{step}</li>
                       ))}
                     </ol>
@@ -269,10 +282,14 @@ export const ExercisePickerModal: React.FC<Props> = ({
                         </div>
                       </button>
                       <div className="flex items-center gap-1 shrink-0">
-                        {ex.images && ex.images.length > 0 && (
+                        {Boolean(ex.images?.length || ex.instructions?.length) && (
                           <button
-                            onClick={() => setPreviewEx(ex)}
-                            title="Preview movement demo"
+                            onClick={(event) => {
+                              previewTrigger.current = event.currentTarget;
+                              setPreviewEx(ex);
+                              requestAnimationFrame(() => previewHeading.current?.focus());
+                            }}
+                            aria-label={`View form guide for ${ex.name}`}
                             className="p-2 rounded-lg text-[#8f8f8f] hover:text-[#ededed] hover:bg-white/10"
                           >
                             <Eye className="w-4 h-4" />
@@ -280,7 +297,7 @@ export const ExercisePickerModal: React.FC<Props> = ({
                         )}
                         <button
                           onClick={() => onSelect(ex)}
-                          title="Add exercise"
+                          aria-label={`Add ${ex.name}`}
                           className="p-2 rounded-lg text-[#3ecf8e] hover:bg-[#3ecf8e]/12"
                         >
                           <Plus className="w-4 h-4" />

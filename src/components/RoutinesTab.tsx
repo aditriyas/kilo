@@ -87,7 +87,7 @@ export const RoutinesTab: React.FC<Props> = ({
     return (
       <div
         key={r.id}
-        className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] hover:border-[#3e3e3e] p-4 flex flex-col justify-between gap-4 transition-colors"
+        className="rounded-lg bg-[#23262b] border border-[#383e46] hover:border-[#58616d] p-4 flex flex-col justify-between gap-4 transition-colors"
       >
         <div>
           <div className="flex items-start justify-between gap-2">

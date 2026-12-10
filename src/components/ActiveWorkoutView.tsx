@@ -1,17 +1,19 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check, Clock, Plus, Trash2, Trophy, X, ChevronDown, Timer, SkipForward, Calculator, Flame,
 } from 'lucide-react';
 import type {
-  ActiveExercise, ActiveSet, ActiveWorkout, CompletedWorkout, ExerciseTemplate, SetType,
+  ActiveExercise, ActiveSet, ActiveWorkout, CompletedWorkout, ExerciseTemplate, Routine, SetType,
 } from '../types';
-import { computeWorkoutPRs, getPreviousPerformance, playRestBeep, uid } from '../lib/store';
+import { computeWorkoutPRs, getPreviousPerformance, getRoutineAdditions, playRestBeep, uid } from '../lib/store';
 import { ExercisePickerModal } from './ExercisePickerModal';
 import { ExerciseMedia } from './ExerciseMedia';
+import { useDialogAccessibility } from '../lib/useDialogAccessibility';
 import { PlateCalculatorModal } from './PlateCalculatorModal';
 
 interface Props {
   workout: ActiveWorkout;
+  routine?: Routine;
   history: CompletedWorkout[];
   allExercises: ExerciseTemplate[];
   weightUnit: 'kg' | 'lbs';
@@ -35,6 +37,7 @@ function formatDuration(sec: number): string {
 
 export const ActiveWorkoutView: React.FC<Props> = ({
   workout,
+  routine,
   history,
   allExercises,
   weightUnit,
@@ -56,6 +59,12 @@ export const ActiveWorkoutView: React.FC<Props> = ({
   const [showFinishModal, setShowFinishModal] = useState(false);
   const [updateRoutine, setUpdateRoutine] = useState(true);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const [weightDraft, setWeightDraft] = useState<{ id: string; value: string } | null>(null);
+  const infoDialog = useRef<HTMLDivElement>(null);
+  const finishDialog = useRef<HTMLDivElement>(null);
+  const weightInputs = useRef(new Map<string, HTMLInputElement>());
+  useDialogAccessibility(Boolean(infoExercise), infoDialog, () => setInfoExercise(null));
+  useDialogAccessibility(showFinishModal, finishDialog, () => setShowFinishModal(false));
 
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e])), [allExercises]);
 
@@ -104,6 +113,11 @@ export const ActiveWorkoutView: React.FC<Props> = ({
     () => (showFinishModal ? computeWorkoutPRs(workout, history, allExercises) : []),
     [showFinishModal, workout, history, allExercises]
   );
+  const routineAdditions = showFinishModal && routine
+    ? getRoutineAdditions(routine, workout.exercises).map((exercise) =>
+        exMap.get(exercise.exerciseTemplateId)?.name || exercise.exerciseTemplateId
+      )
+    : [];
 
   const updateExercise = (exId: string, fn: (ex: ActiveExercise) => ActiveExercise) => {
     onChange({
@@ -129,6 +143,10 @@ export const ActiveWorkoutView: React.FC<Props> = ({
     if (turnedOn && ex.restSeconds > 0) {
       setRestTotal(ex.restSeconds);
       setRestRemaining(ex.restSeconds);
+    }
+    if (turnedOn) {
+      const nextSet = ex.sets.slice(ex.sets.findIndex((set) => set.id === setId) + 1).find((set) => !set.completed);
+      if (nextSet) weightInputs.current.get(nextSet.id)?.focus();
     }
   };
 
@@ -229,9 +247,9 @@ export const ActiveWorkoutView: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#121212] flex flex-col">
+    <div className="fixed inset-0 z-40 bg-[#15171a] flex flex-col">
       {/* Top Sticky Live Workout Bar */}
-      <header className="shrink-0 bg-[#171717]/95 backdrop-blur-md border-b border-[#2e2e2e] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <header className="shrink-0 bg-[#191b1e]/95 backdrop-blur-md border-b border-[#383e46] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <button
@@ -341,12 +359,13 @@ export const ActiveWorkoutView: React.FC<Props> = ({
             let normalCounter = 0;
 
             return (
-              <div key={ex.id} className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] overflow-hidden">
+              <div key={ex.id} className="rounded-lg bg-[#23262b] border border-[#383e46] overflow-hidden">
                 <div className="px-4 pt-4 pb-2 flex items-start justify-between gap-2">
                   <div className="flex items-start gap-3 min-w-0">
                     {tmpl && (
                       <button
                         onClick={() => setInfoExercise(tmpl)}
+                        aria-label={`View form guide for ${tmpl.name}`}
                         title="View movement demo & form"
                         className="shrink-0 mt-0.5"
                       >
@@ -421,7 +440,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                   </div>
 
                   <div className="space-y-1.5">
-                    {ex.sets.map((s) => {
+                    {ex.sets.map((s, idx) => {
                       if (s.type === 'normal') normalCounter++;
                       return (
                         <div
@@ -439,27 +458,36 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                           </button>
 
                           <div className="text-xs text-[#707070] pl-1 truncate">
-                            {s.previousWeight && s.previousReps
+                            {s.previousWeight != null && s.previousReps != null
                               ? `${s.previousWeight}${weightUnit} × ${s.previousReps}`
                               : '—'}
                           </div>
 
                           <input
-                            type="number"
+                            ref={(input) => {
+                              if (input) weightInputs.current.set(s.id, input);
+                              else weightInputs.current.delete(s.id);
+                            }}
+                            type="text"
                             inputMode="decimal"
-                            step="any"
-                            value={s.weight}
-                            placeholder={s.previousWeight ? String(s.previousWeight) : '0'}
-                            onChange={(e) =>
-                              updateExercise(ex.id, (c) => ({
-                                ...c,
-                                sets: c.sets.map((item) =>
-                                  item.id === s.id
-                                    ? { ...item, weight: e.target.value === '' ? '' : Number(e.target.value) }
-                                    : item
-                                ),
-                              }))
-                            }
+                            value={weightDraft?.id === s.id ? weightDraft.value : String(s.weight)}
+                            placeholder={s.previousWeight == null ? '0' : String(s.previousWeight)}
+                            aria-label={`Set ${idx + 1} weight (${weightUnit}) for ${tmpl?.name || 'exercise'}`}
+                            autoComplete="off"
+                            onChange={(e) => {
+                              const draft = e.target.value;
+                              if (!/^\d*[.,]?\d*$/.test(draft)) return;
+                              setWeightDraft({ id: s.id, value: draft });
+                              const value = Number(draft.replace(',', '.'));
+                              const weight = draft === '' ? '' : value;
+                              if (!Number.isFinite(value)) return;
+                              if (weight === s.weight) return;
+                              updateExercise(ex.id, (exercise) => ({
+                                ...exercise,
+                                sets: exercise.sets.map((item) => item.id === s.id ? { ...item, weight } : item),
+                              }));
+                            }}
+                            onBlur={() => setWeightDraft(null)}
                             className="h-9 w-full rounded-lg bg-[#121212] border border-[#2e2e2e] text-center text-sm font-bold text-[#ededed] focus:border-[#3ecf8e] outline-none"
                           />
 
@@ -563,15 +591,15 @@ export const ActiveWorkoutView: React.FC<Props> = ({
       {/* Mid-Workout Movement Demo & Instructions Modal */}
       {infoExercise && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-4 max-h-[85vh] overflow-y-auto">
+          <div ref={infoDialog} role="dialog" aria-modal="true" aria-labelledby="workout-exercise-guide-title" tabIndex={-1} className="w-full max-w-md rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
             <div className="flex items-start justify-between">
               <div>
-                <h2 className="text-base font-bold text-[#ededed]">{infoExercise.name}</h2>
+                <h2 id="workout-exercise-guide-title" className="text-base font-bold text-[#ededed]">{infoExercise.name}</h2>
                 <p className="text-xs text-[#8f8f8f] mt-0.5">
                   {infoExercise.muscleGroup} · {infoExercise.equipment}
                 </p>
               </div>
-              <button onClick={() => setInfoExercise(null)} className="text-[#8f8f8f] hover:text-[#ededed]">
+              <button aria-label="Close exercise guide" onClick={() => setInfoExercise(null)} className="text-[#8f8f8f] hover:text-[#ededed]">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -597,10 +625,10 @@ export const ActiveWorkoutView: React.FC<Props> = ({
       {/* Finish Workout Summary Modal */}
       {showFinishModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-md rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-6 space-y-5 shadow-xl shadow-black/60">
+          <div ref={finishDialog} role="dialog" aria-modal="true" aria-labelledby="finish-workout-title" tabIndex={-1} className="w-full max-w-md rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-6 space-y-5 shadow-xl shadow-black/60 max-h-[90vh] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-bold text-[#ededed]">Finish Workout</h2>
-              <button onClick={() => setShowFinishModal(false)} className="text-[#8f8f8f] hover:text-[#ededed]">
+              <h2 id="finish-workout-title" className="text-lg font-bold text-[#ededed]">Finish Workout</h2>
+              <button aria-label="Close workout summary" onClick={() => setShowFinishModal(false)} className="text-[#8f8f8f] hover:text-[#ededed]">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -636,8 +664,9 @@ export const ActiveWorkoutView: React.FC<Props> = ({
             )}
 
             <div>
-              <label className="block text-xs font-semibold text-[#8f8f8f] mb-1.5">Workout Notes</label>
+              <label htmlFor="finish-workout-notes" className="block text-xs font-semibold text-[#8f8f8f] mb-1.5">Workout Notes</label>
               <textarea
+                id="finish-workout-notes"
                 rows={2}
                 value={workout.notes}
                 onChange={(e) => onChange({ ...workout, notes: e.target.value })}
@@ -646,7 +675,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
               />
             </div>
 
-            {workout.routineId && (
+            {routineAdditions.length > 0 && (
               <label className="flex items-center gap-2.5 text-xs text-[#b4b4b4] cursor-pointer select-none">
                 <input
                   type="checkbox"
@@ -654,8 +683,14 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                   onChange={(e) => setUpdateRoutine(e.target.checked)}
                   className="w-4 h-4 accent-[#3ecf8e] rounded"
                 />
-                Update routine template with today's weights & sets
+                Add new exercises from this workout to the routine
               </label>
+            )}
+            {routineAdditions.length > 0 && updateRoutine && (
+              <div className="rounded-md bg-[#121212] border border-[#262626] p-3 text-xs text-[#b4b4b4]">
+                <p className="font-semibold text-[#ededed]">{routineAdditions.length} new exercise{routineAdditions.length === 1 ? '' : 's'} will be added</p>
+                <p className="mt-1 break-words text-[#3ecf8e]">{routineAdditions.join(' · ')}</p>
+              </div>
             )}
 
             <div className="flex gap-2.5 pt-1">

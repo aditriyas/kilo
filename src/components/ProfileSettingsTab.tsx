@@ -7,6 +7,8 @@ import type { AppState, BodyMeasurement, ExerciseTemplate, UserPreferences } fro
 import { isSupabaseConfigured } from '../lib/supabase';
 import { exportWorkoutsToHevyCSV, uid } from '../lib/store';
 import { importHevyCSV, type HevyImportResult } from '../lib/hevyImport';
+import type { RoutineConflict, RoutineConflictChoice } from '../lib/store';
+import { RoutineConflictReview } from './RoutineConflictReview';
 
 interface CloudUser {
   id: string;
@@ -19,8 +21,10 @@ interface Props {
   state: AppState;
   allExercises: ExerciseTemplate[];
   user: CloudUser | null;
-  syncStatus: 'idle' | 'syncing' | 'synced' | 'error';
+  syncStatus: 'idle' | 'pending' | 'syncing' | 'synced' | 'error';
   syncError?: string;
+  routineConflict: RoutineConflict | null;
+  onResolveRoutineConflict: (choice: RoutineConflictChoice) => void;
   onOpenAuth: () => void;
   onGoogleLogin: () => void;
   onLogout: () => void;
@@ -38,6 +42,8 @@ export const ProfileSettingsTab: React.FC<Props> = ({
   user,
   syncStatus,
   syncError,
+  routineConflict,
+  onResolveRoutineConflict,
   onOpenAuth,
   onGoogleLogin,
   onLogout,
@@ -160,7 +166,7 @@ export const ProfileSettingsTab: React.FC<Props> = ({
               </div>
               <div className="text-xs text-[#8f8f8f]">
                 {user
-                  ? `${user.email} · ${syncStatus === 'syncing' ? 'Syncing...' : syncStatus === 'synced' ? 'Synced to Cloud' : 'Connected'}`
+                  ? `${user.email} · ${syncStatus === 'pending' ? 'Sync pending' : syncStatus === 'syncing' ? 'Syncing…' : syncStatus === 'synced' ? 'Synced to Cloud' : syncStatus === 'error' ? 'Sync needs attention' : 'Connected'}`
                   : isSupabaseConfigured
                   ? 'Sign in with Google to sync across iPhone & PC.'
                   : 'Running in Local Mode — add VITE_SUPABASE_URL & ANON_KEY in .env to enable Google Login.'}
@@ -176,14 +182,17 @@ export const ProfileSettingsTab: React.FC<Props> = ({
                 Sync error: {syncError}
               </div>
             )}
+            {routineConflict && (
+              <RoutineConflictReview conflict={routineConflict} exercises={allExercises} folders={state.folders} onChoose={onResolveRoutineConflict} />
+            )}
             <div className="flex gap-2.5">
-              <button
+              {!routineConflict && <button
                 onClick={onSyncNow}
                 className="flex-1 h-10 rounded-md bg-[#232323] hover:bg-[#2a2a2a] border border-[#363636] text-[#3ecf8e] text-xs font-semibold flex items-center justify-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
-                Sync Now
-              </button>
+                {syncStatus === 'error' ? 'Retry Sync' : 'Sync Now'}
+              </button>}
               <button
                 onClick={onLogout}
                 className="px-4 h-10 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-400 text-xs font-semibold flex items-center justify-center gap-1.5"

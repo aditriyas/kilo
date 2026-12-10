@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Search, Plus, X, TrendingUp, Wind, Sparkles } from 'lucide-react';
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'recharts';
 import type { CompletedWorkout, Equipment, ExerciseTemplate, MuscleGroup } from '../types';
 import { calcEstimated1RM, uid } from '../lib/store';
+import { useDialogAccessibility } from '../lib/useDialogAccessibility';
 import { ExerciseMedia } from './ExerciseMedia';
 
 interface Props {
@@ -27,6 +28,8 @@ export const ExercisesTab: React.FC<Props> = ({ allExercises, workouts, weightUn
   const [muscle, setMuscle] = useState<MuscleGroup | 'All'>('All');
   const [limit, setLimit] = useState(60);
   const [selected, setSelected] = useState<ExerciseTemplate | null>(null);
+  const exerciseDialog = useRef<HTMLDivElement>(null);
+  useDialogAccessibility(Boolean(selected), exerciseDialog, () => setSelected(null));
   const [showCreate, setShowCreate] = useState(false);
   const [name, setName] = useState('');
   const [newMuscle, setNewMuscle] = useState<MuscleGroup>('Chest');
@@ -196,10 +199,10 @@ export const ExercisesTab: React.FC<Props> = ({ allExercises, workouts, weightUn
       {/* Exercise Detail + Animated Demo + Instructions + 1RM Chart Modal */}
       {selected && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div className="w-full max-w-lg rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-4 max-h-[88vh] overflow-y-auto">
+          <div ref={exerciseDialog} role="dialog" aria-modal="true" aria-labelledby="exercise-detail-title" tabIndex={-1} className="w-full max-w-lg rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-4 max-h-[88vh] overflow-y-auto overscroll-contain">
             <div className="flex items-start justify-between">
               <div>
-                <h2 className="text-base font-bold text-[#ededed] flex items-center gap-2">
+                <h2 id="exercise-detail-title" className="text-base font-bold text-[#ededed] flex items-center gap-2">
                   {selected.category === 'yoga' && <Sparkles className="w-4 h-4 text-[#3ecf8e]" />}
                   {selected.name}
                 </h2>
@@ -209,7 +212,7 @@ export const ExercisesTab: React.FC<Props> = ({ allExercises, workouts, weightUn
                   {selected.defaultHoldSec ? ` · ${selected.defaultHoldSec}s${selected.bothSides ? ' each side' : ''}` : ''}
                 </p>
               </div>
-              <button onClick={() => setSelected(null)} className="text-[#8f8f8f] hover:text-[#ededed]">
+              <button aria-label="Close exercise details" onClick={() => setSelected(null)} className="text-[#8f8f8f] hover:text-[#ededed]">
                 <X className="w-5 h-5" />
               </button>
             </div>
@@ -221,7 +224,7 @@ export const ExercisesTab: React.FC<Props> = ({ allExercises, workouts, weightUn
               </div>
             )}
 
-            {selected.category !== 'yoga' && (
+            {(selected.category !== 'yoga' || Boolean(selected.images?.length)) && (
               <ExerciseMedia images={selected.images} name={selected.name} size="hero" />
             )}
 

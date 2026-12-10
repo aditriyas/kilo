@@ -1,9 +1,103 @@
-import type { AppState, ActiveExercise, ActiveWorkout, BodyMeasurement, CompletedWorkout, ExerciseTemplate, WorkoutPR } from '../types';
+import type { AppState, ActiveExercise, ActiveWorkout, BodyMeasurement, CompletedWorkout, ExerciseTemplate, Routine, WorkoutPR } from '../types';
 import { BUILTIN_EXERCISES, SEED_FOLDERS, SEED_ROUTINES } from '../data/exercises';
 import { SEED_YOGA_FOLDERS, SEED_YOGA_ROUTINES, YOGA_POSES, isYogaSession } from '../data/yoga';
 import { supabase } from './supabase';
 
 const STORAGE_KEY = 'hevy_webapp_state_v1';
+const GUEST_STORAGE_KEY = 'kilo_guest_state_v1';
+const CLOUD_CACHE_KEY = 'kilo_cloud_cache_v1';
+
+export type CloudState = Omit<AppState, 'activeWorkout'>;
+
+export type RoutineConflict = {
+  id: string;
+  local: Routine | null;
+  cloud: Routine | null;
+};
+
+export type RoutineConflictChoice = 'local' | 'cloud';
+
+type SyncResult = { ok: true } | { ok: false; error: string; conflict?: RoutineConflict };
+
+function routineFromCloud(row: {
+  id: string;
+  folder_id: string | null;
+  title: string;
+  notes: string | null;
+  exercises: Routine['exercises'] | null;
+  updated_at: string;
+}): Routine {
+  const routine = {
+    id: row.id,
+    folderId: row.folder_id,
+    title: row.title,
+    notes: row.notes ?? '',
+    exercises: row.exercises ?? [],
+    updatedAt: row.updated_at,
+  };
+  return { ...routine, sessionType: isYogaSession(routine) ? 'yoga' : 'strength' };
+}
+
+export function applyRoutineConflictChoice(
+  userId: string,
+  state: AppState,
+  baseline: CloudState | null,
+  conflict: RoutineConflict,
+  choice: RoutineConflictChoice,
+): { state: AppState; baseline: CloudState } {
+  const replace = (routines: Routine[], replacement: Routine | null) => {
+    const isConflict = (routine: Routine) => scopeIdForUser(userId, routine.id) === conflict.id;
+    if (!replacement) return routines.filter((routine) => !isConflict(routine));
+    if (!routines.some(isConflict)) return [replacement, ...routines];
+    return routines.map((routine) => isConflict(routine) ? replacement : routine);
+  };
+
+  const { local, cloud } = conflict;
+  const timestamp = new Date(Math.max(Date.now(), (Date.parse(cloud?.updatedAt ?? '') || 0) + 1)).toISOString();
+  const picked = choice === 'local'
+    ? local && { ...local, updatedAt: timestamp }
+    : cloud;
+  const routines = replace(state.routines, picked);
+  if (choice === 'cloud' && local) {
+    routines.push({ ...local, id: uid('routine'), title: `${local.title} (Local copy)`, updatedAt: timestamp });
+  }
+  const previous = baseline ?? getEmptyState();
+  return {
+    state: { ...state, routines },
+    baseline: { ...previous, routines: replace(previous.routines, cloud) },
+  };
+}
+
+type CloudCache = { userId: string; dirty: boolean; baseline: CloudState | null };
+
+export function getCloudCache(): CloudCache | null {
+  try {
+    const data = JSON.parse(localStorage.getItem(CLOUD_CACHE_KEY) || 'null');
+    return typeof data?.userId === 'string' && typeof data.dirty === 'boolean' ? data : null;
+  } catch {
+    return null;
+  }
+}
+
+export function markCloudCache(userId: string, dirty: boolean, baseline: CloudState | null = null): boolean {
+  try {
+    const cache = { userId, dirty, baseline: dirty && baseline ? { ...baseline, activeWorkout: undefined } : null };
+    localStorage.setItem(CLOUD_CACHE_KEY, JSON.stringify(cache));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function getRoutineAdditions(routine: Routine, exercises: ActiveExercise[]): ActiveExercise[] {
+  const seen = new Set(routine.exercises.map((exercise) => exercise.exerciseTemplateId));
+  return exercises.filter((exercise) => {
+    if (seen.has(exercise.exerciseTemplateId) || !exercise.sets.some((set) => set.completed)) return false;
+    seen.add(exercise.exerciseTemplateId);
+    return true;
+  });
+}
+
 const PENDING_WORKOUTS_KEY = 'kilo_pending_workouts_v1';
 
 export function getPendingWorkoutIds(): Set<string> {
@@ -25,9 +119,16 @@ export function addPendingWorkoutId(id: string): void {
   } catch {}
 }
 
-export function clearPendingWorkoutIds(): void {
+export function clearPendingWorkoutIds(ids?: Iterable<string>): void {
   try {
-    localStorage.removeItem(PENDING_WORKOUTS_KEY);
+    if (!ids) {
+      localStorage.removeItem(PENDING_WORKOUTS_KEY);
+      return;
+    }
+    const pending = getPendingWorkoutIds();
+    for (const id of ids) pending.delete(id);
+    if (pending.size) localStorage.setItem(PENDING_WORKOUTS_KEY, JSON.stringify(Array.from(pending)));
+    else localStorage.removeItem(PENDING_WORKOUTS_KEY);
   } catch {}
 }
 
@@ -68,14 +169,16 @@ export function getEmptyState(): AppState {
 export function clearLocalState(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(CLOUD_CACHE_KEY);
+    localStorage.removeItem(PENDING_WORKOUTS_KEY);
   } catch {
     // ignore
   }
 }
 
-export function loadRawLocalState(): AppState | null {
+export function loadRawLocalState(guest = false): AppState | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(guest ? GUEST_STORAGE_KEY : STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     return {
@@ -91,15 +194,16 @@ export function loadRawLocalState(): AppState | null {
   }
 }
 
-export function loadLocalState(): AppState {
-  return loadRawLocalState() ?? getDefaultState();
+export function loadLocalState(guest = false): AppState {
+  return loadRawLocalState(guest) ?? getDefaultState();
 }
 
-export function saveLocalState(state: AppState): void {
+export function saveLocalState(state: AppState, guest = false): boolean {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(guest ? GUEST_STORAGE_KEY : STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // ignore quota errors
+    return false;
   }
 }
 
@@ -331,7 +435,7 @@ export async function pullCloudState(userId: string): Promise<PullCloudResult> {
       supabase.from('user_profiles').select('*').eq('id', userId).maybeSingle(),
     ]);
 
-    if (foldersRes.error || routinesRes.error || workoutsRes.error || profRes.error) {
+    if (foldersRes.error || routinesRes.error || workoutsRes.error || customExRes.error || measRes.error || profRes.error) {
       return { status: 'error' };
     }
 
@@ -340,20 +444,7 @@ export async function pullCloudState(userId: string): Promise<PullCloudResult> {
       name: f.name,
       sortOrder: f.sort_order ?? 0,
     }));
-    const routines = (routinesRes.data || []).map((r) => {
-      const base = {
-        id: r.id,
-        folderId: r.folder_id,
-        title: r.title,
-        notes: r.notes || '',
-        exercises: r.exercises || [],
-        updatedAt: r.updated_at,
-      };
-      return {
-        ...base,
-        sessionType: isYogaSession(base) ? ('yoga' as const) : ('strength' as const),
-      };
-    });
+    const routines = (routinesRes.data || []).map(routineFromCloud);
     const workouts = (workoutsRes.data || []).map((w) => {
       const base = {
         id: w.id,
@@ -471,18 +562,6 @@ export function dedupeWorkouts(workouts: CompletedWorkout[]): {
   return { unique, removedIds };
 }
 
-export async function deleteCloudRow(
-  table: 'workouts' | 'routines' | 'routine_folders' | 'custom_exercises' | 'body_measurements',
-  id: string
-): Promise<void> {
-  if (!supabase) return;
-  try {
-    await supabase.from(table).delete().eq('id', id);
-  } catch {
-    // ignore offline delete
-  }
-}
-
 export async function wipeCloudWorkoutsAndRoutines(
   userId: string
 ): Promise<{ ok: boolean; error?: string }> {
@@ -507,35 +586,50 @@ export async function pushCloudState(
   state: AppState,
   email?: string,
   fullName?: string,
-  avatarUrl?: string
-): Promise<{ ok: boolean; error?: string }> {
+  avatarUrl?: string,
+  baseline?: CloudState | null,
+): Promise<SyncResult> {
   if (!supabase) return { ok: false, error: 'Supabase not configured' };
   const scopeId = (id: string) => scopeIdForUser(userId, id);
 
-  try {
-    const pRes = await supabase.from('user_profiles').upsert({
-      id: userId,
-      email: email || null,
-      full_name: fullName || null,
-      avatar_url: avatarUrl || null,
-      weight_unit: state.preferences.weightUnit,
-      default_rest_sec: state.preferences.defaultRestSec,
-      updated_at: new Date().toISOString(),
+  const changedRows = <T extends { id: string }>(current: T[], previous?: T[]): T[] => {
+    if (current === previous) return [];
+    if (!previous) return current;
+    const byId = new Map(previous.map((row) => [scopeId(row.id), row]));
+    return current.filter((row) => {
+      const oldRow = byId.get(scopeId(row.id));
+      return row !== oldRow && JSON.stringify(row) !== JSON.stringify(oldRow);
     });
-    if (pRes.error) return { ok: false, error: `Profile: ${pRes.error.message}` };
+  };
+
+  try {
+    if (!baseline || state.preferences.weightUnit !== baseline.preferences.weightUnit ||
+        state.preferences.defaultRestSec !== baseline.preferences.defaultRestSec) {
+      const pRes = await supabase.from('user_profiles').upsert({
+        id: userId,
+        email: email || null,
+        full_name: fullName || null,
+        avatar_url: avatarUrl || null,
+        weight_unit: state.preferences.weightUnit,
+        default_rest_sec: state.preferences.defaultRestSec,
+        updated_at: new Date().toISOString(),
+      });
+      if (pRes.error) return { ok: false, error: `Profile: ${pRes.error.message}` };
+    }
 
     const folderRows = dedupeById(
-      state.folders.map((f) => ({ id: scopeId(f.id), user_id: userId, name: f.name, sort_order: f.sortOrder }))
+      changedRows(state.folders, baseline?.folders).map((f) => ({ id: scopeId(f.id), user_id: userId, name: f.name, sort_order: f.sortOrder }))
     );
-    const folderIdSet = new Set(folderRows.map((f) => f.id));
+    const folderIdSet = new Set(state.folders.map((folder) => scopeId(folder.id)));
     if (folderRows.length > 0) {
       const fRes = await supabase.from('routine_folders').upsert(folderRows);
       if (fRes.error) return { ok: false, error: `Folders: ${fRes.error.message}` };
     }
 
-    if (state.routines.length > 0) {
+    const changedRRows = changedRows(state.routines, baseline?.routines);
+    if (changedRRows.length > 0) {
       const rRows = dedupeById(
-        state.routines.map((r) => {
+        changedRRows.map((r) => {
           const mappedFolder = r.folderId ? scopeId(r.folderId) : null;
           return {
             id: scopeId(r.id),
@@ -548,15 +642,41 @@ export async function pushCloudState(
           };
         })
       );
-      for (let i = 0; i < rRows.length; i += 40) {
-        const rRes = await supabase.from('routines').upsert(rRows.slice(i, i + 40));
-        if (rRes.error) return { ok: false, error: `Routines: ${rRes.error.message}` };
+      const previousRoutines = new Map(baseline?.routines.map((routine) => [scopeId(routine.id), routine]));
+      for (const row of rRows) {
+        const previous = previousRoutines.get(row.id);
+        const { id, user_id, ...changes } = row;
+        const result = previous
+          ? await supabase.from('routines').update(changes)
+              .eq('id', id).eq('user_id', user_id).eq('updated_at', previous.updatedAt).select('id').maybeSingle()
+          : await supabase.from('routines').upsert(row, { onConflict: 'id', ignoreDuplicates: true })
+              .select('id').maybeSingle();
+        if (result.error) return { ok: false, error: `Routines: ${result.error.message}` };
+        if (!result.data) {
+          const existing = await supabase.from('routines').select('id, folder_id, title, notes, exercises, updated_at')
+            .eq('id', id).eq('user_id', user_id).maybeSingle();
+          if (existing.error) return { ok: false, error: `Routines: ${existing.error.message}` };
+          const cloud = existing.data ? routineFromCloud(existing.data) : null;
+          // JSONB may return object keys in a different order than the local snapshot.
+          const comparable = (value: unknown) => JSON.stringify(value, (_key, item) => {
+            if (!item || typeof item !== 'object' || Array.isArray(item)) return item;
+            return Object.fromEntries(Object.keys(item).sort().map((key) => [key, item[key]]));
+          });
+          const alreadyApplied = cloud && Date.parse(cloud.updatedAt) === Date.parse(row.updated_at) &&
+            cloud.title === row.title && cloud.notes === row.notes && cloud.folderId === row.folder_id &&
+            comparable(cloud.exercises) === comparable(row.exercises);
+          if (!alreadyApplied) {
+            const local = state.routines.find((routine) => scopeId(routine.id) === id) ?? null;
+            return { ok: false, error: `Review the sync conflict for “${row.title}”.`, conflict: { id, local, cloud } };
+          }
+        }
       }
     }
 
-    if (state.workouts.length > 0) {
+    const changedWRows = changedRows(state.workouts, baseline?.workouts);
+    if (changedWRows.length > 0) {
       const wRows = dedupeById(
-        state.workouts.map((w) => ({
+        changedWRows.map((w) => ({
           id: scopeId(w.id),
           user_id: userId,
           routine_id: w.routineId ? scopeId(w.routineId) : null,
@@ -577,9 +697,10 @@ export async function pushCloudState(
       }
     }
 
-    if (state.customExercises.length > 0) {
+    const changedCRows = changedRows(state.customExercises, baseline?.customExercises);
+    if (changedCRows.length > 0) {
       const cRows = dedupeById(
-        state.customExercises.map((e) => ({
+        changedCRows.map((e) => ({
           id: e.id,
           user_id: userId,
           name: e.name,
@@ -594,9 +715,10 @@ export async function pushCloudState(
       }
     }
 
-    if (state.measurements.length > 0) {
+    const changedMRows = changedRows(state.measurements, baseline?.measurements);
+    if (changedMRows.length > 0) {
       const mRows = dedupeById(
-        state.measurements.map((m) => ({
+        changedMRows.map((m) => ({
           id: m.id,
           user_id: userId,
           recorded_date: m.date,
@@ -609,6 +731,44 @@ export async function pushCloudState(
       if (mRes.error) return { ok: false, error: `Measurements: ${mRes.error.message}` };
     }
 
+    if (baseline) {
+      const routineIds = new Set(state.routines.map((routine) => scopeId(routine.id)));
+      for (const routine of baseline.routines) {
+        const id = scopeId(routine.id);
+        if (routineIds.has(id)) continue;
+        const removed = await supabase.from('routines').delete()
+          .eq('id', id).eq('user_id', userId).eq('updated_at', routine.updatedAt).select('id').maybeSingle();
+        if (removed.error) return { ok: false, error: `Delete routine: ${removed.error.message}` };
+        if (!removed.data) {
+          const existing = await supabase.from('routines').select('id, folder_id, title, notes, exercises, updated_at')
+            .eq('id', id).eq('user_id', userId).maybeSingle();
+          if (existing.error) return { ok: false, error: `Routines: ${existing.error.message}` };
+          if (existing.data) {
+            return {
+              ok: false,
+              error: `Review the sync conflict for “${routine.title}”.`,
+              conflict: { id, local: null, cloud: routineFromCloud(existing.data) },
+            };
+          }
+        }
+      }
+      const collections = [
+        ['workouts', baseline.workouts, state.workouts],
+        ['routine_folders', baseline.folders, state.folders],
+        ['custom_exercises', baseline.customExercises, state.customExercises],
+        ['body_measurements', baseline.measurements, state.measurements],
+      ] as const;
+      for (const [table, previous, current] of collections) {
+        if (previous === current) continue;
+        const persistedId = (id: string) => table === 'custom_exercises' || table === 'body_measurements' ? id : scopeId(id);
+        const currentIds = new Set(current.map((row) => persistedId(row.id)));
+        const removedIds = previous.map((row) => persistedId(row.id)).filter((id) => !currentIds.has(id));
+        for (let i = 0; i < removedIds.length; i += 40) {
+          const { error } = await supabase.from(table).delete().eq('user_id', userId).in('id', removedIds.slice(i, i + 40));
+          if (error) return { ok: false, error: `Delete from ${table}: ${error.message}` };
+        }
+      }
+    }
     return { ok: true };
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : 'Cloud sync failed' };

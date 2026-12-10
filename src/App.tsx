@@ -3,25 +3,31 @@ import { Dumbbell, History, BookOpen, User, Play } from 'lucide-react';
 import type { ActiveWorkout, AppState, CompletedWorkout, ExerciseTemplate, Routine } from './types';
 import {
   addPendingWorkoutId,
+  applyRoutineConflictChoice,
   clearLocalState,
   clearPendingWorkoutIds,
   dedupeById,
   dedupeWorkouts,
-  deleteCloudRow,
   getAllExercises,
+  getCloudCache,
   getDefaultState,
   getEmptyState,
   getLatestBodyWeightKg,
   getPendingWorkoutIds,
   getPreviousPerformance,
+  getRoutineAdditions,
   loadLocalState,
   loadRawLocalState,
+  markCloudCache,
   pullCloudState,
   pushCloudState,
   saveLocalState,
   scopeIdForUser,
   uid,
   wipeCloudWorkoutsAndRoutines,
+  type CloudState,
+  type RoutineConflict,
+  type RoutineConflictChoice,
 } from './lib/store';
 import { supabase } from './lib/supabase';
 import { RoutinesTab } from './components/RoutinesTab';
@@ -35,6 +41,7 @@ import { WorkoutSummaryModal } from './components/WorkoutSummaryModal';
 import { RoutineEditorModal } from './components/RoutineEditorModal';
 import { AuthModal } from './components/AuthModal';
 import { SEED_YOGA_FOLDERS, SEED_YOGA_ROUTINES, isYogaSession } from './data/yoga';
+import { CATALOG_NAMES } from './data/exerciseCatalogNames';
 
 type Tab = 'workout' | 'history' | 'exercises' | 'profile';
 
@@ -78,11 +85,15 @@ export default function App() {
   const [state, setState] = useState<AppState>(() => {
     if (!supabase) return loadLocalState();
     try {
-      return sessionStorage.getItem('kilo_guest_mode') === '1' ? loadLocalState() : getEmptyState();
+      return sessionStorage.getItem('kilo_guest_mode') === '1' ? loadLocalState(true) : getEmptyState();
     } catch {
       return getEmptyState();
     }
   });
+  const stateRef = useRef(state);
+  stateRef.current = state;
+  const cloudSyncedStateRef = useRef<AppState | null>(null);
+  const cloudBaselineRef = useRef<CloudState | null>(null);
   const [authReady, setAuthReady] = useState<boolean>(() => !supabase);
   const [route, setRoute] = useState<RouteState>(() => parseRoute(window.location.pathname));
   const tab = route.tab;
@@ -132,10 +143,44 @@ export default function App() {
   const [seededExercises, setSeededExercises] = useState<ExerciseTemplate[]>([]);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [user, setUser] = useState<CloudUser | null>(null);
-  const [syncStatus, setSyncStatus] = useState<'idle' | 'syncing' | 'synced' | 'error'>('idle');
+  const [syncStatus, setSyncStatus] = useState<'idle' | 'pending' | 'syncing' | 'synced' | 'error'>('idle');
   const [syncError, setSyncError] = useState<string>('');
+  const [routineConflict, setRoutineConflict] = useState<RoutineConflict | null>(null);
   const syncTimer = useRef<number | null>(null);
   const hydratingRef = useRef(false);
+  const sessionUserRef = useRef<string | null | undefined>(undefined);
+  const pushQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const syncPausedRef = useRef(false);
+
+  const syncSnapshot = React.useCallback((account: CloudUser, snapshot: AppState, explicit = false) => {
+    const run = async () => {
+      if (sessionUserRef.current !== account.id || stateRef.current !== snapshot || hydratingRef.current) return;
+      if (!explicit && (syncPausedRef.current || cloudSyncedStateRef.current === snapshot)) return;
+      const pending = getPendingWorkoutIds();
+      const included = new Set(snapshot.workouts.map((workout) => scopeIdForUser(account.id, workout.id)));
+      const acknowledged = [...pending].filter((id) => included.has(scopeIdForUser(account.id, id)));
+      setSyncStatus('syncing');
+      const result = await pushCloudState(account.id, snapshot, account.email, account.fullName, account.avatarUrl, cloudBaselineRef.current);
+      if (sessionUserRef.current !== account.id) return;
+      setRoutineConflict(result.ok ? null : result.conflict ?? null);
+      if (!result.ok && result.conflict) syncPausedRef.current = true;
+      if (result.ok) {
+        cloudBaselineRef.current = snapshot;
+        syncPausedRef.current = false;
+        clearPendingWorkoutIds(acknowledged);
+        if (stateRef.current === snapshot) {
+          cloudSyncedStateRef.current = snapshot;
+          if (saveLocalState(snapshot)) markCloudCache(account.id, false);
+        }
+      }
+      if (stateRef.current !== snapshot && (result.ok || !result.conflict)) return;
+      setSyncStatus(result.ok ? 'synced' : 'error');
+      setSyncError(result.ok ? '' : result.error || 'Sync failed');
+    };
+    pushQueueRef.current = pushQueueRef.current.then(run, run);
+    return pushQueueRef.current;
+  }, []);
+
 
   // Lazy-load 873 seeded exercises with start/end demo images & instructions
   useEffect(() => {
@@ -156,11 +201,10 @@ export default function App() {
     );
     const enrichedBase = base.map((ex) => {
       if (ex.images && ex.images.length > 0) return ex;
-      const norm = ex.name.toLowerCase().replace(/\(.*?\)/g, '').replace(/[^a-z0-9]/g, '');
-      const exact = byNorm.get(ex.name.toLowerCase().replace(/[^a-z0-9]/g, ''));
-      const fuzzy = exact || seededExercises.find((se) => se.name.toLowerCase().replace(/[^a-z0-9]/g, '').includes(norm));
-      if (fuzzy) {
-        return { ...ex, images: fuzzy.images, instructions: fuzzy.instructions };
+      const name = CATALOG_NAMES[ex.id] ?? ex.name;
+      const match = byNorm.get(name.toLowerCase().replace(/[^a-z0-9]/g, ''));
+      if (match) {
+        return { ...ex, images: match.images, instructions: ex.instructions?.length ? ex.instructions : match.instructions };
       }
       return ex;
     });
@@ -173,18 +217,22 @@ export default function App() {
   useEffect(() => {
     if (hydratingRef.current) return;
     if (supabase && (!authReady || (!user && !guestMode))) return;
-    saveLocalState(state);
-    if (user && supabase) {
-      if (syncTimer.current) window.clearTimeout(syncTimer.current);
-      syncTimer.current = window.setTimeout(async () => {
-        setSyncStatus('syncing');
-        const res = await pushCloudState(user.id, state, user.email, user.fullName, user.avatarUrl);
-        if (res.ok) clearPendingWorkoutIds();
-        setSyncStatus(res.ok ? 'synced' : 'error');
-        setSyncError(res.ok ? '' : res.error || 'Sync failed');
-      }, 600);
+    const baseline = cloudBaselineRef.current;
+    const needsSync = !baseline || state.folders !== baseline.folders || state.routines !== baseline.routines ||
+      state.workouts !== baseline.workouts || state.customExercises !== baseline.customExercises ||
+      state.measurements !== baseline.measurements || state.preferences !== baseline.preferences;
+    if (user && !needsSync && !syncPausedRef.current) cloudSyncedStateRef.current = state;
+    if (!saveLocalState(state, guestMode && Boolean(supabase)) || (user && !markCloudCache(user.id, needsSync, baseline))) {
+      setSyncStatus('error');
+      setSyncError('Unable to save changes in this browser');
+      return;
     }
-  }, [state, user, guestMode, authReady]);
+    if (!user || !needsSync || syncPausedRef.current) return;
+    setSyncStatus('pending');
+    const timer = window.setTimeout(() => { void syncSnapshot(user, state); }, 600);
+    syncTimer.current = timer;
+    return () => window.clearTimeout(timer);
+  }, [state, user, guestMode, authReady, syncSnapshot]);
 
   // Warn before accidentally closing/refreshing tab during an active workout/yoga session
   useEffect(() => {
@@ -205,13 +253,18 @@ export default function App() {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
 
-    const mergeById = <T extends { id: string }>(primary: T[], secondary: T[]): T[] => {
-      const seen = new Set(primary.map((x) => x.id));
-      return [...primary, ...secondary.filter((x) => !seen.has(x.id))];
-    };
-
+    let mounted = true;
     const handleSession = async (session: { user: { id: string; email?: string; user_metadata?: Record<string, string> } } | null) => {
+      if (!mounted) return;
+      const userId = session?.user.id ?? null;
+      if (sessionUserRef.current === userId) return;
+      sessionUserRef.current = userId;
+      setRoutineConflict(null);
+      cloudSyncedStateRef.current = null;
+      cloudBaselineRef.current = null;
+      syncPausedRef.current = false;
       if (!session?.user) {
+        hydratingRef.current = false;
         setUser(null);
         const isGuest = (() => {
           try {
@@ -239,12 +292,18 @@ export default function App() {
       setUser(u);
       setSyncStatus('syncing');
       const pullRes = await pullCloudState(u.id);
-      const rawLocal = loadRawLocalState();
+      if (!mounted || sessionUserRef.current !== u.id) return;
+      const cache = getCloudCache();
+      const rawLocal = (!cache || cache.userId === u.id) ? loadRawLocalState() : null;
       const sc = (id: string) => scopeIdForUser(u.id, id);
 
       if (pullRes.status === 'error') {
         // Offline / network error: keep local cache without pushing
-        setState(rawLocal ?? getEmptyState());
+        const offline = rawLocal ?? getEmptyState();
+        cloudBaselineRef.current = cache?.baseline ?? (rawLocal && !cache?.dirty ? rawLocal : null);
+        syncPausedRef.current = !cloudBaselineRef.current || Boolean(cache?.dirty);
+        if (!syncPausedRef.current) cloudSyncedStateRef.current = offline;
+        setState(offline);
         setSyncStatus('error');
         setSyncError('Offline or unable to reach cloud');
         hydratingRef.current = false;
@@ -252,142 +311,104 @@ export default function App() {
         return;
       }
 
-      if (pullRes.isExistingUser) {
+      const pendingIds = getPendingWorkoutIds();
+      const localChangesPending = cache?.userId === u.id && cache.dirty && rawLocal;
+      if (localChangesPending) {
+        cloudBaselineRef.current = cache.baseline ?? null;
+        syncPausedRef.current = true;
+        setState(rawLocal);
+        setSyncStatus('error');
+        setSyncError('This browser has pending changes. Use Sync Now to retry.');
+      } else if (pullRes.isExistingUser) {
         const cloud = pullRes.data;
-        // Deduplicate folders by name
-        const folderByName = new Map<string, string>();
-        const folderIdRemap = new Map<string, string>();
-        const cleanFolders = [];
-        for (const f of dedupeById(cloud.folders || [])) {
-          const key = f.name.trim().toLowerCase();
-          const keptId = folderByName.get(key);
-          if (keptId) {
-            folderIdRemap.set(f.id, keptId);
-            deleteCloudRow('routine_folders', f.id);
-          } else {
-            folderByName.set(key, f.id);
-            cleanFolders.push(f);
-          }
-        }
-
-        // Deduplicate routines by normalized title (keep newest)
-        const seenRoutineTitle = new Set<string>();
-        const cleanRoutines = [];
-        const sortedCloudRoutines = [...dedupeById(cloud.routines || [])].sort(
-          (a, b) => new Date(b.updatedAt || 0).getTime() - new Date(a.updatedAt || 0).getTime()
-        );
-        for (const r of sortedCloudRoutines) {
-          const key = r.title.trim().toLowerCase();
-          if (seenRoutineTitle.has(key)) {
-            deleteCloudRow('routines', r.id);
-            continue;
-          }
-          seenRoutineTitle.add(key);
-          const mappedFolderId = r.folderId ? folderIdRemap.get(r.folderId) ?? r.folderId : null;
-          cleanRoutines.push({ ...r, folderId: mappedFolderId });
-        }
-
-        // Only merge local workouts that are genuinely pending offline sync on this device
-        const pendingIds = getPendingWorkoutIds();
-        const pendingLocalWorkouts = (rawLocal?.workouts || [])
-          .filter((w) => pendingIds.has(w.id) || pendingIds.has(sc(w.id)))
-          .map((w) => ({ ...w, id: sc(w.id), routineId: w.routineId ? sc(w.routineId) : null }));
-
-        const cloudWorkoutIds = new Set((cloud.workouts || []).map((w) => w.id));
-        const { unique: dedupedWorkouts, removedIds } = dedupeWorkouts(
-          mergeById(cloud.workouts || [], pendingLocalWorkouts).sort(
-            (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
-          )
-        );
-        for (const dupId of removedIds) {
-          if (cloudWorkoutIds.has(dupId)) {
-            deleteCloudRow('workouts', dupId);
-          }
-        }
-
+        const pendingWorkouts = (rawLocal?.workouts || [])
+          .filter((workout) => pendingIds.has(workout.id) || pendingIds.has(sc(workout.id)))
+          .map((workout) => ({ ...workout, id: sc(workout.id), routineId: workout.routineId ? sc(workout.routineId) : null }));
         const syncedState: AppState = {
-          folders: cleanFolders,
-          routines: cleanRoutines,
-          workouts: dedupedWorkouts,
+          folders: dedupeById(cloud.folders || []),
+          routines: dedupeById(cloud.routines || []),
+          workouts: dedupeById([...pendingWorkouts, ...(cloud.workouts || [])]).sort(
+            (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
+          ),
           customExercises: dedupeById(cloud.customExercises || []),
           measurements: dedupeById(cloud.measurements || []),
           activeWorkout: rawLocal?.activeWorkout || null,
           preferences: cloud.preferences ?? rawLocal?.preferences ?? getDefaultState().preferences,
         };
+        cloudBaselineRef.current = pendingWorkouts.length
+          ? { ...syncedState, workouts: dedupeById(cloud.workouts || []) }
+          : syncedState;
+        if (!pendingWorkouts.length) cloudSyncedStateRef.current = syncedState;
         setState(syncedState);
-        saveLocalState(syncedState);
-
-        if (pendingLocalWorkouts.length > 0) {
-          const res = await pushCloudState(u.id, syncedState, u.email, u.fullName, u.avatarUrl);
-          if (res.ok) clearPendingWorkoutIds();
-          setSyncStatus(res.ok ? 'synced' : 'error');
-          setSyncError(res.ok ? '' : res.error || 'Sync failed');
-        } else {
-          setSyncStatus('synced');
-          setSyncError('');
-        }
+        setSyncStatus(pendingWorkouts.length ? 'syncing' : 'synced');
+        setSyncError('');
       } else {
-        // Brand-new user (no user_profiles row in Supabase yet): seed starter templates
         const base = rawLocal ?? getDefaultState();
-        const seeded: AppState = {
+        setState({
           ...base,
-          folders: dedupeById(base.folders.map((f) => ({ ...f, id: sc(f.id) }))),
-          routines: dedupeById(
-            base.routines.map((r) => ({ ...r, id: sc(r.id), folderId: r.folderId ? sc(r.folderId) : null }))
-          ),
-          workouts: dedupeWorkouts(
-            base.workouts.map((w) => ({ ...w, id: sc(w.id), routineId: w.routineId ? sc(w.routineId) : null }))
-          ).unique,
-        };
-        setState(seeded);
-        saveLocalState(seeded);
-        const res = await pushCloudState(u.id, seeded, u.email, u.fullName, u.avatarUrl);
-        if (res.ok) clearPendingWorkoutIds();
-        setSyncStatus(res.ok ? 'synced' : 'error');
-        setSyncError(res.ok ? '' : res.error || 'Sync failed');
+          folders: dedupeById(base.folders.map((folder) => ({ ...folder, id: sc(folder.id) }))),
+          routines: dedupeById(base.routines.map((routine) => ({
+            ...routine, id: sc(routine.id), folderId: routine.folderId ? sc(routine.folderId) : null,
+          }))),
+          workouts: dedupeById(base.workouts.map((workout) => ({
+            ...workout, id: sc(workout.id), routineId: workout.routineId ? sc(workout.routineId) : null,
+          }))),
+        });
       }
       hydratingRef.current = false;
       setAuthReady(true);
     };
 
-    supabase.auth.getSession().then(({ data }) => handleSession(data.session as never));
-    const { data: sub } = supabase.auth.onAuthStateChange((_ev, session) => handleSession(session as never));
-    return () => sub.subscription.unsubscribe();
+    let authTimer: number | undefined;
+    const { data: sub } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === 'TOKEN_REFRESHED') return;
+      window.clearTimeout(authTimer);
+      authTimer = window.setTimeout(() => { void handleSession(session); }, 0);
+    });
+    return () => {
+      mounted = false;
+      window.clearTimeout(authTimer);
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   // Auto-refresh from Supabase when returning to the PWA / browser tab
   useEffect(() => {
     if (!user || !supabase) return;
+    let active = true;
+    let pulling = false;
     const onVisible = async () => {
-      if (document.visibilityState !== 'visible' || hydratingRef.current) return;
+      if (document.visibilityState !== 'visible' || hydratingRef.current || pulling) return;
+      const localSnapshot = stateRef.current;
+      if (localSnapshot !== cloudSyncedStateRef.current || getPendingWorkoutIds().size) return;
+      pulling = true;
       const pullRes = await pullCloudState(user.id);
+      pulling = false;
+      if (!active || sessionUserRef.current !== user.id || stateRef.current !== localSnapshot) return;
       if (pullRes.status !== 'ok' || !pullRes.isExistingUser) return;
       const cloud = pullRes.data;
-      const pendingIds = getPendingWorkoutIds();
-      hydratingRef.current = true;
-      setState((prev) => {
-        const pendingLocal = prev.workouts.filter((w) => pendingIds.has(w.id));
-        const mergedWorkouts = dedupeWorkouts(
-          [...(cloud.workouts || []), ...pendingLocal].sort(
-            (a, b) => new Date(b.startedAt).getTime() - new Date(a.startedAt).getTime()
-          )
-        ).unique;
-        const next: AppState = {
-          folders: dedupeById(cloud.folders || []),
-          routines: dedupeById(cloud.routines || []),
-          workouts: mergedWorkouts,
-          customExercises: dedupeById(cloud.customExercises || []),
-          measurements: dedupeById(cloud.measurements || []),
-          activeWorkout: prev.activeWorkout,
-          preferences: cloud.preferences ?? prev.preferences,
-        };
-        saveLocalState(next);
-        return next;
-      });
-      hydratingRef.current = false;
+      const next: AppState = {
+        folders: dedupeById(cloud.folders || []),
+        routines: dedupeById(cloud.routines || []),
+        workouts: dedupeById(cloud.workouts || []),
+        customExercises: dedupeById(cloud.customExercises || []),
+        measurements: dedupeById(cloud.measurements || []),
+        activeWorkout: localSnapshot.activeWorkout,
+        preferences: cloud.preferences ?? localSnapshot.preferences,
+      };
+      cloudBaselineRef.current = next;
+      cloudSyncedStateRef.current = next;
+      setSyncStatus('synced');
+      setSyncError('');
+      setState((prev) => prev === localSnapshot ? next : prev);
     };
     document.addEventListener('visibilitychange', onVisible);
-    return () => document.removeEventListener('visibilitychange', onVisible);
+    window.addEventListener('online', onVisible);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('online', onVisible);
+    };
   }, [user]);
 
   const handleGoogleLogin = async () => {
@@ -403,7 +424,7 @@ export default function App() {
       sessionStorage.setItem('kilo_guest_mode', '1');
     } catch {}
     setGuestMode(true);
-    setState(loadLocalState());
+    setState(loadLocalState(true));
   };
 
   const handleLogout = async () => {
@@ -413,7 +434,7 @@ export default function App() {
       sessionStorage.removeItem('kilo_guest_mode');
     } catch {}
     setGuestMode(false);
-    clearLocalState();
+    if (!getCloudCache()?.dirty) clearLocalState();
     setState(getEmptyState());
     setUser(null);
     setSyncStatus('idle');
@@ -421,11 +442,32 @@ export default function App() {
   };
 
   const handleSyncNow = async () => {
-    if (!user) return;
-    setSyncStatus('syncing');
-    const res = await pushCloudState(user.id, state, user.email, user.fullName, user.avatarUrl);
-    setSyncStatus(res.ok ? 'synced' : 'error');
-    setSyncError(res.ok ? '' : res.error || 'Sync failed');
+    if (!user || routineConflict) return;
+    if (syncTimer.current) window.clearTimeout(syncTimer.current);
+    await syncSnapshot(user, state, true);
+  };
+
+  const resolveRoutineConflict = (choice: RoutineConflictChoice) => {
+    if (!user || !routineConflict || syncStatus === 'syncing') return;
+    const local = state.routines.find((routine) => scopeIdForUser(user.id, routine.id) === routineConflict.id) ?? null;
+    if (local !== routineConflict.local) {
+      setRoutineConflict({ ...routineConflict, local });
+      setSyncError('The local routine changed. Review the updated versions before choosing.');
+      return;
+    }
+
+    const resolved = applyRoutineConflictChoice(user.id, state, cloudBaselineRef.current, routineConflict, choice);
+    if (!saveLocalState(resolved.state) || !markCloudCache(user.id, true, resolved.baseline)) {
+      setSyncError('Unable to save the resolution in this browser. Your local version is still open.');
+      return;
+    }
+    cloudBaselineRef.current = resolved.baseline;
+    cloudSyncedStateRef.current = null;
+    syncPausedRef.current = false;
+    setRoutineConflict(null);
+    setSyncError('');
+    setSyncStatus('pending');
+    setState(resolved.state);
   };
 
   const handleResetRoutinesAndHistory = async (): Promise<{ ok: boolean; error?: string }> => {
@@ -433,6 +475,7 @@ export default function App() {
     hydratingRef.current = true;
     try {
       if (user && supabase) {
+        await pushQueueRef.current;
         setSyncStatus('syncing');
         const res = await wipeCloudWorkoutsAndRoutines(user.id);
         if (!res.ok) {
@@ -453,6 +496,7 @@ export default function App() {
         saveLocalState(cleaned);
         return cleaned;
       });
+      setRoutineConflict(null);
       setSyncStatus(user ? 'synced' : 'idle');
       setSyncError('');
       return { ok: true };
@@ -537,22 +581,31 @@ export default function App() {
       if (updateRoutine && completed.routineId) {
         nextRoutines = prev.routines.map((r) => {
           if (r.id !== completed.routineId) return r;
+          const additions = getRoutineAdditions(r, completed.exercises);
+          if (!additions.length) return r;
           return {
             ...r,
             updatedAt: new Date().toISOString(),
-            exercises: completed.exercises.map((ex) => ({
-              id: ex.id,
-              exerciseTemplateId: ex.exerciseTemplateId,
-              notes: ex.notes,
-              restSeconds: ex.restSeconds,
-              supersetId: ex.supersetId,
-              sets: ex.sets.map((s) => ({
-                id: s.id,
-                type: s.type,
-                weight: s.weight,
-                reps: s.reps,
-              })),
-            })),
+            exercises: [
+              ...r.exercises,
+              ...additions.map((ex) => ({
+                  id: ex.id,
+                  exerciseTemplateId: ex.exerciseTemplateId,
+                  notes: ex.notes,
+                  restSeconds: ex.restSeconds,
+                  supersetId: ex.supersetId,
+                  holdSeconds: ex.holdSeconds,
+                  bothSides: ex.bothSides,
+                  sets: ex.sets.filter((s) => s.completed).map((s) => ({
+                    id: s.id,
+                    type: s.type,
+                    weight: s.weight,
+                    reps: s.reps,
+                    rpe: s.rpe,
+                    durationSec: s.durationSec,
+                  })),
+                })),
+            ],
           };
         });
       }
@@ -654,13 +707,13 @@ export default function App() {
                   className={`w-1.5 h-1.5 rounded-full ${
                     syncStatus === 'error'
                       ? 'bg-red-500'
-                      : syncStatus === 'syncing'
+                      : syncStatus === 'syncing' || syncStatus === 'pending'
                       ? 'bg-amber-400 animate-pulse'
                       : 'bg-[#3ecf8e]'
                   }`}
                 />
                 <span className="truncate">
-                  {syncStatus === 'error' ? 'sync error' : syncStatus === 'syncing' ? 'syncing...' : 'cloud synced'}
+                  {routineConflict ? 'review routine conflict' : syncStatus === 'error' ? 'sync error' : syncStatus === 'pending' ? 'sync pending' : syncStatus === 'syncing' ? 'syncing…' : syncStatus === 'synced' ? 'cloud synced' : 'connected'}
                 </span>
               </div>
             </div>
@@ -701,7 +754,6 @@ export default function App() {
                 }))
               }
               onDeleteRoutine={(id) => {
-                if (user) deleteCloudRow('routines', scopeIdForUser(user.id, id));
                 setState((prev) => ({ ...prev, routines: prev.routines.filter((r) => r.id !== id) }));
               }}
               onCreateFolder={(name) =>
@@ -711,11 +763,10 @@ export default function App() {
                 }))
               }
               onDeleteFolder={(id) => {
-                if (user) deleteCloudRow('routine_folders', scopeIdForUser(user.id, id));
                 setState((prev) => ({
                   ...prev,
                   folders: prev.folders.filter((f) => f.id !== id),
-                  routines: prev.routines.map((r) => (r.folderId === id ? { ...r, folderId: null } : r)),
+                  routines: prev.routines.map((r) => (r.folderId === id ? { ...r, folderId: null, updatedAt: new Date().toISOString() } : r)),
                 }));
               }}
             />
@@ -731,7 +782,6 @@ export default function App() {
               onSelectWorkout={(id) => navigate('history', id)}
               onOpenSummary={(w) => setSummaryWorkout(w)}
               onDeleteWorkout={(id) => {
-                if (user) deleteCloudRow('workouts', scopeIdForUser(user.id, id));
                 setState((prev) => ({ ...prev, workouts: prev.workouts.filter((w) => w.id !== id) }));
               }}
             />
@@ -753,6 +803,8 @@ export default function App() {
               user={user}
               syncStatus={syncStatus}
               syncError={syncError}
+              routineConflict={routineConflict}
+              onResolveRoutineConflict={resolveRoutineConflict}
               onOpenAuth={() => setShowAuthModal(true)}
               onGoogleLogin={handleGoogleLogin}
               onLogout={handleLogout}
@@ -778,14 +830,6 @@ export default function App() {
                     folders: dedupeById(res.generatedFolder ? [res.generatedFolder, ...prev.folders] : prev.folders),
                     routines: dedupeById([...res.generatedRoutines, ...prev.routines]),
                   };
-                  saveLocalState(next);
-                  if (user && supabase) {
-                    setSyncStatus('syncing');
-                    pushCloudState(user.id, next, user.email, user.fullName, user.avatarUrl).then((r) => {
-                      setSyncStatus(r.ok ? 'synced' : 'error');
-                      setSyncError(r.ok ? '' : r.error || 'Sync failed');
-                    });
-                  }
                   return next;
                 });
               }}
@@ -863,6 +907,7 @@ export default function App() {
         ) : (
           <ActiveWorkoutView
             workout={state.activeWorkout}
+            routine={state.routines.find((routine) => routine.id === state.activeWorkout?.routineId)}
             history={state.workouts}
             allExercises={allExercises}
             weightUnit={state.preferences.weightUnit}
