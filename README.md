@@ -4,6 +4,8 @@
 
 Designed to feel native on mobile (**iOS / Android — Add to Home Screen**) while staying spacious and keyboard-friendly on desktop.
 
+For agent access to synced routines, workouts, and exercises, see [Kilo MCP](docs/kilo-mcp.md).
+
 ---
 
 ## Features
