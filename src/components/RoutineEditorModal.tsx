@@ -218,19 +218,19 @@ export const RoutineEditorModal: React.FC<Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#121212] flex flex-col">
-      <header className="shrink-0 bg-[#1c1c1c] border-b border-[#2e2e2e] px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))]">
+    <div className="fixed inset-0 z-50 bg-[var(--kilo-canvas)] flex flex-col">
+      <header className="shrink-0 bg-[var(--kilo-card)] border-b border-[var(--kilo-line)] px-4 pb-3.5 pt-[max(0.875rem,env(safe-area-inset-top))]">
         <div className="max-w-3xl mx-auto flex items-center justify-between">
-          <button onClick={onClose} className="text-sm font-semibold text-[#8f8f8f] hover:text-[#ededed]">
+          <button onClick={onClose} className="text-sm font-semibold text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]">
             Cancel
           </button>
-          <h2 className="text-sm font-bold text-[#ededed]">
+          <h2 className="text-sm font-bold text-[var(--kilo-text)]">
             {initialRoutine ? 'Edit Routine' : 'Create Routine'}
           </h2>
           <button
             onClick={handleSave}
             disabled={!title.trim()}
-            className="px-4 py-1.5 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 disabled:opacity-40 text-sm font-bold text-[#ededed]"
+            className="px-4 py-1.5 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 disabled:opacity-40 text-sm font-bold text-[var(--kilo-text)]"
           >
             Save
           </button>
@@ -239,37 +239,37 @@ export const RoutineEditorModal: React.FC<Props> = ({
 
       <main className="flex-1 overflow-y-auto overflow-x-hidden px-4 py-5">
         <div className="max-w-3xl mx-auto space-y-4 pb-16">
-          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3">
+          <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-4 space-y-3">
             {/* Strength vs Yoga Flow Type Toggle */}
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="inline-flex p-0.5 rounded-md bg-[#121212] border border-[#2e2e2e]">
+              <div className="inline-flex p-0.5 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)]">
                 <button
                   type="button"
                   onClick={() => setSessionType('strength')}
                   className={`px-3 py-1 rounded text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                    sessionType === 'strength' ? 'bg-[#262626] text-[#ededed]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+                    sessionType === 'strength' ? 'bg-[var(--kilo-line-subtle)] text-[var(--kilo-text)]' : 'text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
                   }`}
                 >
-                  <Dumbbell className="w-3.5 h-3.5 text-[#3ecf8e]" /> Strength Routine
+                  <Dumbbell className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> Strength Routine
                 </button>
                 <button
                   type="button"
                   onClick={() => setSessionType('yoga')}
                   className={`px-3 py-1 rounded text-xs font-medium flex items-center gap-1.5 transition-colors ${
-                    sessionType === 'yoga' ? 'bg-[#006239] text-[#ededed]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+                    sessionType === 'yoga' ? 'bg-[var(--kilo-accent-fill)] text-[var(--kilo-text)]' : 'text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
                   }`}
                 >
-                  <Sparkles className="w-3.5 h-3.5 text-[#3ecf8e]" /> Yoga Flow
+                  <Sparkles className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> Yoga Flow
                 </button>
               </div>
               {sessionType === 'yoga' && (
                 <select
                   value={yogaStyle}
                   onChange={(e) => setYogaStyle(e.target.value as YogaStyle)}
-                  className="h-8 px-2.5 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs font-medium text-[#3ecf8e] outline-none"
+                  className="h-8 px-2.5 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs font-medium text-[var(--kilo-accent)] outline-none"
                 >
                   {YOGA_STYLES.map((st) => (
-                    <option key={st} value={st} className="bg-[#1c1c1c]">
+                    <option key={st} value={st} className="bg-[var(--kilo-card)]">
                       Style: {st}
                     </option>
                   ))}
@@ -282,13 +282,13 @@ export const RoutineEditorModal: React.FC<Props> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={sessionType === 'yoga' ? 'Flow title (e.g. Morning Mobility 15m)' : 'Routine title (e.g. Push Day)'}
-              className="w-full text-lg font-bold text-[#ededed] placeholder-gray-600 bg-transparent outline-none"
+              className="w-full text-lg font-bold text-[var(--kilo-text)] placeholder-gray-600 bg-transparent outline-none"
             />
             <div className="flex flex-wrap gap-3">
               <select
                 value={folderId || ''}
                 onChange={(e) => setFolderId(e.target.value || null)}
-                className="h-9 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs font-semibold text-[#b4b4b4] outline-none"
+                className="h-9 px-3 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs font-semibold text-[var(--kilo-secondary)] outline-none"
               >
                 <option value="">No Folder</option>
                 {folders.map((f) => (
@@ -300,14 +300,14 @@ export const RoutineEditorModal: React.FC<Props> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder={sessionType === 'yoga' ? 'Flow intention / notes (optional)' : 'Routine notes (optional)'}
-                className="flex-1 min-w-[180px] h-9 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs text-[#b4b4b4] placeholder-gray-600 outline-none"
+                className="flex-1 min-w-[180px] h-9 px-3 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs text-[var(--kilo-secondary)] placeholder-gray-600 outline-none"
               />
             </div>
           </div>
 
           {exercises.length > 1 && (
             <div className="flex items-center justify-between px-1">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#707070]">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--kilo-dim)]">
                 {exercises.length} {sessionType === 'yoga' ? 'Poses' : 'Exercises'}
               </span>
               <button
@@ -315,17 +315,17 @@ export const RoutineEditorModal: React.FC<Props> = ({
                 onClick={() => setReorderMode((v) => !v)}
                 className={`h-8 px-3 rounded-md text-xs font-medium flex items-center gap-1.5 border transition-colors ${
                   reorderMode
-                    ? 'bg-[#006239] border-[#3ecf8e]/45 text-[#ededed]'
-                    : 'bg-[#1c1c1c] hover:bg-[#232323] border-[#2e2e2e] text-[#b4b4b4] hover:text-[#ededed]'
+                    ? 'bg-[var(--kilo-accent-fill)] border-[var(--kilo-accent)]/45 text-[var(--kilo-text)]'
+                    : 'bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border-[var(--kilo-line)] text-[var(--kilo-secondary)] hover:text-[var(--kilo-text)]'
                 }`}
               >
                 {reorderMode ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#3ecf8e]" /> Done Reordering
+                    <Check className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> Done Reordering
                   </>
                 ) : (
                   <>
-                    <ArrowUpDown className="w-3.5 h-3.5 text-[#3ecf8e]" /> Reorder
+                    <ArrowUpDown className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> Reorder
                   </>
                 )}
               </button>
@@ -339,9 +339,9 @@ export const RoutineEditorModal: React.FC<Props> = ({
               style={{
                 top: `${dragState.currentIdx * ROW_PITCH}px`,
               }}
-              className="pointer-events-none absolute left-0 right-0 h-[52px] rounded-lg border border-dashed border-[#3ecf8e]/65 bg-[#006239]/15 shadow-inner transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-0 flex items-center justify-end px-3"
+              className="pointer-events-none absolute left-0 right-0 h-[52px] rounded-lg border border-dashed border-[var(--kilo-accent)]/65 bg-[var(--kilo-accent-fill)]/15 shadow-inner transition-[top] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] z-0 flex items-center justify-end px-3"
             >
-              <span className="text-[11px] font-medium text-[#3ecf8e]/80">
+              <span className="text-[11px] font-medium text-[var(--kilo-accent)]/80">
                 Drop #{dragState.currentIdx + 1}
               </span>
             </div>
@@ -371,10 +371,10 @@ export const RoutineEditorModal: React.FC<Props> = ({
                       : `translateY(${shiftY}px)`,
                     zIndex: isDragging ? 20 : 1,
                   }}
-                  className={`relative h-[52px] rounded-lg bg-[#1c1c1c] border ${
+                  className={`relative h-[52px] rounded-lg bg-[var(--kilo-card)] border ${
                     isDragging
-                      ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/50 bg-[#232323] shadow-2xl shadow-black/70 opacity-95'
-                      : 'border-[#2e2e2e] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
+                      ? 'border-[var(--kilo-accent)] ring-1 ring-[var(--kilo-accent)]/50 bg-[var(--kilo-field)] shadow-2xl shadow-black/70 opacity-95'
+                      : 'border-[var(--kilo-line)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]'
                   } px-3 flex items-center justify-between gap-3 select-none`}
                 >
                   <div
@@ -390,11 +390,11 @@ export const RoutineEditorModal: React.FC<Props> = ({
                     }}
                     className="flex items-center gap-3 min-w-0 flex-1 touch-none cursor-grab active:cursor-grabbing"
                   >
-                    <GripVertical className={`w-4 h-4 shrink-0 ${isDragging ? 'text-[#3ecf8e]' : 'text-[#606060]'}`} />
+                    <GripVertical className={`w-4 h-4 shrink-0 ${isDragging ? 'text-[var(--kilo-accent)]' : 'text-[var(--kilo-placeholder)]'}`} />
                     <ExerciseMedia images={tmpl?.images} name={tmpl?.name || ex.exerciseTemplateId} size="thumb" />
                     <div className="min-w-0 flex-1">
-                      <div className="text-sm font-semibold text-[#3ecf8e] truncate">
-                        <span className="text-[11px] font-mono text-[#707070] mr-1.5">{idx + 1}.</span>
+                      <div className="text-sm font-semibold text-[var(--kilo-accent)] truncate">
+                        <span className="text-[11px] font-mono text-[var(--kilo-dim)] mr-1.5">{idx + 1}.</span>
                         {tmpl?.name || ex.exerciseTemplateId}
                       </div>
                     </div>
@@ -405,7 +405,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                       disabled={idx === 0}
                       onClick={() => moveExercise(idx, idx - 1)}
                       title="Move up"
-                      className="p-1.5 rounded text-[#8f8f8f] hover:text-[#ededed] hover:bg-[#262626] disabled:opacity-25"
+                      className="p-1.5 rounded text-[var(--kilo-muted)] hover:text-[var(--kilo-text)] hover:bg-[var(--kilo-line-subtle)] disabled:opacity-25"
                     >
                       <ChevronUp className="w-4 h-4" />
                     </button>
@@ -414,7 +414,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                       disabled={idx === exercises.length - 1}
                       onClick={() => moveExercise(idx, idx + 1)}
                       title="Move down"
-                      className="p-1.5 rounded text-[#8f8f8f] hover:text-[#ededed] hover:bg-[#262626] disabled:opacity-25"
+                      className="p-1.5 rounded text-[var(--kilo-muted)] hover:text-[var(--kilo-text)] hover:bg-[var(--kilo-line-subtle)] disabled:opacity-25"
                     >
                       <ChevronDown className="w-4 h-4" />
                     </button>
@@ -430,7 +430,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                 <div
                   key={ex.id}
                   onPointerDown={(e) => handleCardPointerDown(e, ex.id, idx, false)}
-                  className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3 transition-colors select-none"
+                  className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-4 space-y-3 transition-colors select-none"
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-start gap-2 min-w-0">
@@ -438,17 +438,17 @@ export const RoutineEditorModal: React.FC<Props> = ({
                         type="button"
                         onPointerDown={(e) => handleCardPointerDown(e, ex.id, idx, true)}
                         title="Hold & drag to reorder"
-                        className="mt-0.5 p-0.5 text-[#606060] hover:text-[#ededed] touch-none cursor-grab active:cursor-grabbing shrink-0"
+                        className="mt-0.5 p-0.5 text-[var(--kilo-placeholder)] hover:text-[var(--kilo-text)] touch-none cursor-grab active:cursor-grabbing shrink-0"
                       >
                         <GripVertical className="w-4 h-4" />
                       </button>
                       <div className="min-w-0">
-                        <div className="text-sm font-semibold text-[#3ecf8e] flex items-center gap-2">
-                          <span className="text-[11px] font-mono text-[#707070]">{idx + 1}.</span>
+                        <div className="text-sm font-semibold text-[var(--kilo-accent)] flex items-center gap-2">
+                          <span className="text-[11px] font-mono text-[var(--kilo-dim)]">{idx + 1}.</span>
                           <span className="truncate">{tmpl?.name || ex.exerciseTemplateId}</span>
                         </div>
                         {tmpl?.sanskritName && (
-                          <div className="text-[11px] italic text-[#707070] mt-0.5">{tmpl.sanskritName}</div>
+                          <div className="text-[11px] italic text-[var(--kilo-dim)] mt-0.5">{tmpl.sanskritName}</div>
                         )}
                       </div>
                     </div>
@@ -458,7 +458,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                         disabled={idx === 0}
                         onClick={() => moveExercise(idx, idx - 1)}
                         title="Move up"
-                        className="p-1 rounded text-[#707070] hover:text-[#ededed] disabled:opacity-25"
+                        className="p-1 rounded text-[var(--kilo-dim)] hover:text-[var(--kilo-text)] disabled:opacity-25"
                       >
                         <ChevronUp className="w-4 h-4" />
                       </button>
@@ -467,14 +467,14 @@ export const RoutineEditorModal: React.FC<Props> = ({
                         disabled={idx === exercises.length - 1}
                         onClick={() => moveExercise(idx, idx + 1)}
                         title="Move down"
-                        className="p-1 rounded text-[#707070] hover:text-[#ededed] disabled:opacity-25"
+                        className="p-1 rounded text-[var(--kilo-dim)] hover:text-[var(--kilo-text)] disabled:opacity-25"
                       >
                         <ChevronDown className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
                         onClick={() => setExercises((prev) => prev.filter((item) => item.id !== ex.id))}
-                        className="p-1.5 rounded-lg text-[#707070] hover:text-red-400"
+                        className="p-1.5 rounded-lg text-[var(--kilo-dim)] hover:text-[var(--kilo-danger)]"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -483,7 +483,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
 
                   <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                     <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="text-[11px] font-mono text-[#8f8f8f] mr-1">Hold:</span>
+                      <span className="text-[11px] font-mono text-[var(--kilo-muted)] mr-1">Hold:</span>
                       {[30, 45, 60, 90, 120].map((sec) => (
                         <button
                           key={sec}
@@ -497,8 +497,8 @@ export const RoutineEditorModal: React.FC<Props> = ({
                           }
                           className={`px-2 py-1 rounded text-[11px] font-mono border ${
                             holdSec === sec
-                              ? 'bg-[#006239] border-[#3ecf8e]/50 text-[#ededed]'
-                              : 'bg-[#121212] border-[#2e2e2e] text-[#8f8f8f] hover:text-[#ededed]'
+                              ? 'bg-[var(--kilo-accent-fill)] border-[var(--kilo-accent)]/50 text-[var(--kilo-text)]'
+                              : 'bg-[var(--kilo-canvas)] border-[var(--kilo-line)] text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
                           }`}
                         >
                           {sec}s
@@ -517,16 +517,16 @@ export const RoutineEditorModal: React.FC<Props> = ({
                             sets: [{ id: c.sets[0]?.id || uid('rs'), type: 'normal', weight: '', reps: '', durationSec: v }],
                           }));
                         }}
-                        className="w-16 h-7 px-2 rounded bg-[#121212] border border-[#2e2e2e] text-xs font-mono text-center text-[#ededed] outline-none focus:border-[#3ecf8e]"
+                        className="w-16 h-7 px-2 rounded bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs font-mono text-center text-[var(--kilo-text)] outline-none focus:border-[var(--kilo-accent)]"
                       />
                     </div>
 
-                    <label className="inline-flex items-center gap-2 text-xs text-[#b4b4b4] cursor-pointer select-none">
+                    <label className="inline-flex items-center gap-2 text-xs text-[var(--kilo-secondary)] cursor-pointer select-none">
                       <input
                         type="checkbox"
                         checked={both}
                         onChange={(e) => updateEx(ex.id, (c) => ({ ...c, bothSides: e.target.checked }))}
-                        className="accent-[#3ecf8e]"
+                        className="accent-[var(--kilo-accent)]"
                       />
                       <span>Both sides (L/R)</span>
                     </label>
@@ -540,7 +540,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
               <div
                 key={ex.id}
                 onPointerDown={(e) => handleCardPointerDown(e, ex.id, idx, false)}
-                className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3 transition-colors select-none"
+                className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-4 space-y-3 transition-colors select-none"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-start gap-2 min-w-0">
@@ -548,29 +548,29 @@ export const RoutineEditorModal: React.FC<Props> = ({
                       type="button"
                       onPointerDown={(e) => handleCardPointerDown(e, ex.id, idx, true)}
                       title="Hold & drag to reorder"
-                      className="mt-0.5 p-0.5 text-[#606060] hover:text-[#ededed] touch-none cursor-grab active:cursor-grabbing shrink-0"
+                      className="mt-0.5 p-0.5 text-[var(--kilo-placeholder)] hover:text-[var(--kilo-text)] touch-none cursor-grab active:cursor-grabbing shrink-0"
                     >
                       <GripVertical className="w-4 h-4" />
                     </button>
                     <div className="min-w-0">
-                      <div className="text-sm font-bold text-[#3ecf8e] flex items-center gap-1.5">
-                        <span className="text-[11px] font-mono text-[#707070]">{idx + 1}.</span>
+                      <div className="text-sm font-bold text-[var(--kilo-accent)] flex items-center gap-1.5">
+                        <span className="text-[11px] font-mono text-[var(--kilo-dim)]">{idx + 1}.</span>
                         <span className="truncate">{tmpl?.name || ex.exerciseTemplateId}</span>
                       </div>
-                      <label className="flex items-center gap-1 text-xs text-[#8f8f8f] mt-1">
-                        <Clock className="w-3.5 h-3.5 text-[#3ecf8e]" />
+                      <label className="flex items-center gap-1 text-xs text-[var(--kilo-muted)] mt-1">
+                        <Clock className="w-3.5 h-3.5 text-[var(--kilo-accent)]" />
                         <span>Rest:</span>
                         <select
                           value={ex.restSeconds}
                           onChange={(e) => updateEx(ex.id, (c) => ({ ...c, restSeconds: Number(e.target.value) }))}
-                          className="bg-transparent text-[#3ecf8e] font-semibold outline-none"
+                          className="bg-transparent text-[var(--kilo-accent)] font-semibold outline-none"
                         >
-                          <option className="bg-[#1c1c1c]" value={0}>OFF</option>
-                          <option className="bg-[#1c1c1c]" value={60}>1:00</option>
-                          <option className="bg-[#1c1c1c]" value={90}>1:30</option>
-                          <option className="bg-[#1c1c1c]" value={120}>2:00</option>
-                          <option className="bg-[#1c1c1c]" value={150}>2:30</option>
-                          <option className="bg-[#1c1c1c]" value={180}>3:00</option>
+                          <option className="bg-[var(--kilo-card)]" value={0}>OFF</option>
+                          <option className="bg-[var(--kilo-card)]" value={60}>1:00</option>
+                          <option className="bg-[var(--kilo-card)]" value={90}>1:30</option>
+                          <option className="bg-[var(--kilo-card)]" value={120}>2:00</option>
+                          <option className="bg-[var(--kilo-card)]" value={150}>2:30</option>
+                          <option className="bg-[var(--kilo-card)]" value={180}>3:00</option>
                         </select>
                       </label>
                     </div>
@@ -581,7 +581,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                       disabled={idx === 0}
                       onClick={() => moveExercise(idx, idx - 1)}
                       title="Move up"
-                      className="p-1 rounded text-[#707070] hover:text-[#ededed] disabled:opacity-25"
+                      className="p-1 rounded text-[var(--kilo-dim)] hover:text-[var(--kilo-text)] disabled:opacity-25"
                     >
                       <ChevronUp className="w-4 h-4" />
                     </button>
@@ -590,14 +590,14 @@ export const RoutineEditorModal: React.FC<Props> = ({
                       disabled={idx === exercises.length - 1}
                       onClick={() => moveExercise(idx, idx + 1)}
                       title="Move down"
-                      className="p-1 rounded text-[#707070] hover:text-[#ededed] disabled:opacity-25"
+                      className="p-1 rounded text-[var(--kilo-dim)] hover:text-[var(--kilo-text)] disabled:opacity-25"
                     >
                       <ChevronDown className="w-4 h-4" />
                     </button>
                     <button
                       type="button"
                       onClick={() => setExercises((prev) => prev.filter((item) => item.id !== ex.id))}
-                      className="p-1.5 rounded-lg text-[#707070] hover:text-red-400"
+                      className="p-1.5 rounded-lg text-[var(--kilo-dim)] hover:text-[var(--kilo-danger)]"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -605,7 +605,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                 </div>
 
                 <div className="space-y-1.5">
-                  <div className="grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)_32px] gap-2 text-[10px] font-bold uppercase text-[#707070] text-center">
+                  <div className="grid grid-cols-[40px_minmax(0,1fr)_minmax(0,1fr)_32px] gap-2 text-[10px] font-bold uppercase text-[var(--kilo-dim)] text-center">
                     <div>SET</div>
                     <div>TARGET {weightUnit.toUpperCase()}</div>
                     <div>TARGET REPS</div>
@@ -626,7 +626,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                               ),
                             }))
                           }
-                          className="h-9 rounded-lg bg-white/5 text-xs font-bold text-[#b4b4b4]"
+                          className="h-9 rounded-lg bg-[var(--kilo-overlay)]/5 text-xs font-bold text-[var(--kilo-secondary)]"
                         >
                           {s.type === 'warmup' ? 'W' : s.type === 'failure' ? 'F' : s.type === 'dropset' ? 'D' : normalCount}
                         </button>
@@ -644,7 +644,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                               ),
                             }))
                           }
-                          className="h-9 w-full min-w-0 rounded-lg bg-[#121212] border border-[#2e2e2e] text-center text-sm font-bold text-[#ededed] outline-none focus:border-[#3ecf8e]"
+                          className="h-9 w-full min-w-0 rounded-lg bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-center text-sm font-bold text-[var(--kilo-text)] outline-none focus:border-[var(--kilo-accent)]"
                         />
                         <input
                           type="number"
@@ -659,13 +659,13 @@ export const RoutineEditorModal: React.FC<Props> = ({
                               ),
                             }))
                           }
-                          className="h-9 w-full min-w-0 rounded-lg bg-[#121212] border border-[#2e2e2e] text-center text-sm font-bold text-[#ededed] outline-none focus:border-[#3ecf8e]"
+                          className="h-9 w-full min-w-0 rounded-lg bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-center text-sm font-bold text-[var(--kilo-text)] outline-none focus:border-[var(--kilo-accent)]"
                         />
                         <button
                           onClick={() =>
                             updateEx(ex.id, (c) => ({ ...c, sets: c.sets.filter((it) => it.id !== s.id) }))
                           }
-                          className="h-8 w-8 flex items-center justify-center text-gray-600 hover:text-red-400"
+                          className="h-8 w-8 flex items-center justify-center text-gray-600 hover:text-[var(--kilo-danger)]"
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -684,7 +684,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
                       };
                     })
                   }
-                  className="w-full h-9 rounded-md bg-white/5 hover:bg-white/10 text-xs font-bold text-[#b4b4b4] flex items-center justify-center gap-1"
+                  className="w-full h-9 rounded-md bg-[var(--kilo-overlay)]/5 hover:bg-[var(--kilo-overlay)]/10 text-xs font-bold text-[var(--kilo-secondary)] flex items-center justify-center gap-1"
                 >
                   <Plus className="w-3.5 h-3.5" /> Add Set
                 </button>
@@ -695,7 +695,7 @@ export const RoutineEditorModal: React.FC<Props> = ({
 
           <button
             onClick={() => setShowPicker(true)}
-            className="w-full h-12 rounded-lg bg-[#1c1c1c] hover:bg-[#232323] border border-[#3ecf8e]/35 text-[#3ecf8e] font-bold text-sm flex items-center justify-center gap-2"
+            className="w-full h-12 rounded-lg bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-accent)]/35 text-[var(--kilo-accent)] font-bold text-sm flex items-center justify-center gap-2"
           >
             <Plus className="w-4 h-4" /> {sessionType === 'yoga' ? 'Add Yoga Pose' : 'Add Exercise'}
           </button>

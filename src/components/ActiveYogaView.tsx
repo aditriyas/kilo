@@ -218,39 +218,39 @@ export const ActiveYogaView: React.FC<Props> = ({
 
   if (showFinish) {
     return (
-      <div className="fixed inset-0 z-50 bg-[#121212] flex items-center justify-center p-4">
-        <div className="w-full max-w-md rounded-xl bg-[#171717] border border-[#2e2e2e] p-6 space-y-5">
+      <div className="fixed inset-0 z-50 bg-[var(--kilo-canvas)] flex items-center justify-center p-4">
+        <div className="w-full max-w-md rounded-xl bg-[var(--kilo-surface)] border border-[var(--kilo-line)] p-6 space-y-5">
           <div className="text-center space-y-2">
-            <div className="w-12 h-12 rounded-full bg-[#006239]/40 border border-[#3ecf8e]/45 text-[#3ecf8e] flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-full bg-[var(--kilo-accent-fill)]/40 border border-[var(--kilo-accent)]/45 text-[var(--kilo-accent)] flex items-center justify-center mx-auto">
               <Sparkles className="w-6 h-6" />
             </div>
-            <h2 className="text-lg font-semibold text-[#ededed]">Practice Complete</h2>
-            <p className="text-xs text-[#8f8f8f]">{workout.title}</p>
+            <h2 className="text-lg font-semibold text-[var(--kilo-text)]">Practice Complete</h2>
+            <p className="text-xs text-[var(--kilo-muted)]">{workout.title}</p>
           </div>
 
           <div className="grid grid-cols-3 gap-2.5 text-center">
-            <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
-              <div className="text-[10px] uppercase tracking-wider text-[#707070]">Duration</div>
-              <div className="text-base font-semibold font-mono text-[#3ecf8e] mt-1">
+            <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3">
+              <div className="text-[10px] uppercase tracking-wider text-[var(--kilo-dim)]">Duration</div>
+              <div className="text-base font-semibold font-mono text-[var(--kilo-accent)] mt-1">
                 {Math.max(1, Math.round(elapsedSec / 60))}m
               </div>
             </div>
-            <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
-              <div className="text-[10px] uppercase tracking-wider text-[#707070]">Poses</div>
-              <div className="text-base font-semibold font-mono text-[#ededed] mt-1">
+            <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3">
+              <div className="text-[10px] uppercase tracking-wider text-[var(--kilo-dim)]">Poses</div>
+              <div className="text-base font-semibold font-mono text-[var(--kilo-text)] mt-1">
                 {completedKeys.size}/{steps.length}
               </div>
             </div>
-            <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
-              <div className="text-[10px] uppercase tracking-wider text-[#707070]">Style</div>
-              <div className="text-xs font-semibold text-[#ededed] mt-2 truncate">
+            <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3">
+              <div className="text-[10px] uppercase tracking-wider text-[var(--kilo-dim)]">Style</div>
+              <div className="text-xs font-semibold text-[var(--kilo-text)] mt-2 truncate">
                 {workout.yogaStyle || 'Yoga'}
               </div>
             </div>
           </div>
 
           <div>
-            <label className="text-[11px] uppercase tracking-wider text-[#8f8f8f] block mb-1.5">
+            <label className="text-[11px] uppercase tracking-wider text-[var(--kilo-muted)] block mb-1.5">
               Practice Notes (Optional)
             </label>
             <textarea
@@ -258,20 +258,20 @@ export const ActiveYogaView: React.FC<Props> = ({
               onChange={(e) => setNotes(e.target.value)}
               rows={3}
               placeholder="How did your body & breath feel today?"
-              className="w-full rounded-md bg-[#121212] border border-[#2e2e2e] p-2.5 text-xs text-[#ededed] placeholder-[#606060] outline-none focus:border-[#3ecf8e]"
+              className="w-full rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] p-2.5 text-xs text-[var(--kilo-text)] placeholder-[var(--kilo-placeholder)] outline-none focus:border-[var(--kilo-accent)]"
             />
           </div>
 
           <div className="flex gap-2">
             <button
               onClick={() => setShowFinish(false)}
-              className="flex-1 h-10 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-medium text-[#b4b4b4]"
+              className="flex-1 h-10 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] text-xs font-medium text-[var(--kilo-secondary)]"
             >
               Back to Flow
             </button>
             <button
               onClick={handleSaveSession}
-              className="flex-1 h-10 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-semibold text-[#ededed]"
+              className="flex-1 h-10 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-xs font-semibold text-[var(--kilo-text)]"
             >
               Save Practice
             </button>
@@ -282,21 +282,21 @@ export const ActiveYogaView: React.FC<Props> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-[#121212] flex flex-col">
+    <div className="fixed inset-0 z-50 bg-[var(--kilo-canvas)] flex flex-col">
       {/* Top Bar */}
-      <header className="shrink-0 bg-[#171717] border-b border-[#2e2e2e] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <header className="shrink-0 bg-[var(--kilo-surface)] border-b border-[var(--kilo-line)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
             <button
               onClick={onMinimize}
-              className="p-1.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-[#8f8f8f] hover:text-[#ededed]"
+              className="p-1.5 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]"
               title="Minimize"
             >
               <ChevronDown className="w-4 h-4" />
             </button>
             <div className="min-w-0">
-              <div className="text-xs font-semibold text-[#ededed] truncate">{workout.title}</div>
-              <div className="text-[11px] font-mono text-[#8f8f8f]">
+              <div className="text-xs font-semibold text-[var(--kilo-text)] truncate">{workout.title}</div>
+              <div className="text-[11px] font-mono text-[var(--kilo-muted)]">
                 {workout.yogaStyle || 'Yoga'} · {fmtMMSS(elapsedSec)} elapsed
               </div>
             </div>
@@ -306,16 +306,16 @@ export const ActiveYogaView: React.FC<Props> = ({
             <button
               onClick={() => setSoundOn((v) => !v)}
               title={soundOn ? 'Mute chime' : 'Enable chime'}
-              className="p-2 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-[#8f8f8f] hover:text-[#ededed]"
+              className="p-2 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]"
             >
-              {soundOn ? <Volume2 className="w-3.5 h-3.5 text-[#3ecf8e]" /> : <VolumeX className="w-3.5 h-3.5" />}
+              {soundOn ? <Volume2 className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> : <VolumeX className="w-3.5 h-3.5" />}
             </button>
             <button
               onClick={() => {
                 setIsPlaying(false);
                 setShowFinish(true);
               }}
-              className="h-8 px-3 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-semibold text-[#ededed]"
+              className="h-8 px-3 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-xs font-semibold text-[var(--kilo-text)]"
             >
               Finish
             </button>
@@ -328,7 +328,7 @@ export const ActiveYogaView: React.FC<Props> = ({
         <div className="max-w-2xl mx-auto space-y-6 pb-10">
           {/* Overall Progress Strip */}
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-[11px] font-mono text-[#8f8f8f]">
+            <div className="flex items-center justify-between text-[11px] font-mono text-[var(--kilo-muted)]">
               <span>
                 Pose {Math.min(stepIdx + 1, steps.length)} of {steps.length}
               </span>
@@ -342,10 +342,10 @@ export const ActiveYogaView: React.FC<Props> = ({
                   title={s.name}
                   className={`h-1.5 flex-1 rounded-full transition-colors ${
                     completedKeys.has(s.key)
-                      ? 'bg-[#3ecf8e]'
+                      ? 'bg-[var(--kilo-accent)]'
                       : idx === stepIdx
-                      ? 'bg-[#3ecf8e]/60'
-                      : 'bg-[#262626]'
+                      ? 'bg-[var(--kilo-accent)]/60'
+                      : 'bg-[var(--kilo-line-subtle)]'
                   }`}
                 />
               ))}
@@ -354,26 +354,26 @@ export const ActiveYogaView: React.FC<Props> = ({
 
           {/* Centerpiece Countdown Ring + Pose Info */}
           {currentStep && (
-            <div className="rounded-xl bg-[#171717] border border-[#2e2e2e] p-6 sm:p-8 text-center space-y-5">
+            <div className="rounded-xl bg-[var(--kilo-surface)] border border-[var(--kilo-line)] p-6 sm:p-8 text-center space-y-5">
               <div className="flex items-center justify-center gap-2 flex-wrap">
                 {currentStep.focusArea && (
-                  <span className="px-2 py-0.5 rounded bg-[#1c1c1c] border border-[#2e2e2e] text-[10px] font-mono uppercase tracking-wider text-[#8f8f8f]">
+                  <span className="px-2 py-0.5 rounded bg-[var(--kilo-card)] border border-[var(--kilo-line)] text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-muted)]">
                     {currentStep.focusArea}
                   </span>
                 )}
                 {currentStep.side && (
-                  <span className="px-2.5 py-0.5 rounded bg-[#006239]/35 border border-[#3ecf8e]/45 text-[10px] font-mono uppercase tracking-wider text-[#3ecf8e]">
+                  <span className="px-2.5 py-0.5 rounded bg-[var(--kilo-accent-fill)]/35 border border-[var(--kilo-accent)]/45 text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-accent)]">
                     {currentStep.side === 'left' ? 'Left Side' : 'Right Side'}
                   </span>
                 )}
               </div>
 
               <div>
-                <h1 className="text-2xl sm:text-3xl font-semibold text-[#ededed] tracking-tight">
+                <h1 className="text-2xl sm:text-3xl font-semibold text-[var(--kilo-text)] tracking-tight">
                   {currentStep.name}
                 </h1>
                 {currentStep.sanskritName && (
-                  <p className="text-xs italic text-[#707070] mt-1">{currentStep.sanskritName}</p>
+                  <p className="text-xs italic text-[var(--kilo-dim)] mt-1">{currentStep.sanskritName}</p>
                 )}
               </div>
 
@@ -385,7 +385,7 @@ export const ActiveYogaView: React.FC<Props> = ({
                     cy="100"
                     r={radius}
                     fill="none"
-                    stroke="#242424"
+                    stroke="var(--kilo-field-alt)"
                     strokeWidth="6"
                   />
                   <circle
@@ -393,7 +393,7 @@ export const ActiveYogaView: React.FC<Props> = ({
                     cy="100"
                     r={radius}
                     fill="none"
-                    stroke="#3ecf8e"
+                    stroke="var(--kilo-accent)"
                     strokeWidth="6"
                     strokeLinecap="round"
                     strokeDasharray={circumference}
@@ -402,10 +402,10 @@ export const ActiveYogaView: React.FC<Props> = ({
                   />
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center">
-                  <div className="text-4xl font-semibold font-mono text-[#ededed] tracking-tight">
+                  <div className="text-4xl font-semibold font-mono text-[var(--kilo-text)] tracking-tight">
                     {fmtMMSS(remainingSec)}
                   </div>
-                  <div className="text-[11px] font-mono text-[#707070] mt-1">
+                  <div className="text-[11px] font-mono text-[var(--kilo-dim)] mt-1">
                     {isPlaying ? 'HOLD & BREATHE' : 'PAUSED'}
                   </div>
                 </div>
@@ -413,8 +413,8 @@ export const ActiveYogaView: React.FC<Props> = ({
 
               {/* Breathing Cue */}
               {currentStep.breathCue && (
-                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] text-xs text-[#b4b4b4] max-w-md">
-                  <Wind className="w-3.5 h-3.5 text-[#3ecf8e] shrink-0" />
+                <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] text-xs text-[var(--kilo-secondary)] max-w-md">
+                  <Wind className="w-3.5 h-3.5 text-[var(--kilo-accent)] shrink-0" />
                   <span>{currentStep.breathCue}</span>
                 </div>
               )}
@@ -424,28 +424,28 @@ export const ActiveYogaView: React.FC<Props> = ({
                 <button
                   onClick={() => goToStep(stepIdx - 1)}
                   disabled={stepIdx === 0}
-                  className="h-10 w-10 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] disabled:opacity-35 flex items-center justify-center text-[#ededed]"
+                  className="h-10 w-10 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] disabled:opacity-35 flex items-center justify-center text-[var(--kilo-text)]"
                   title="Previous pose"
                 >
                   <SkipBack className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setIsPlaying((v) => !v)}
-                  className="h-11 px-6 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-semibold text-[#ededed] flex items-center gap-2"
+                  className="h-11 px-6 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-xs font-semibold text-[var(--kilo-text)] flex items-center gap-2"
                 >
                   {isPlaying ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4 fill-current" />}
                   {isPlaying ? 'Pause' : 'Resume'}
                 </button>
                 <button
                   onClick={() => setRemainingSec((s) => s + 15)}
-                  className="h-10 px-3 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-mono text-[#ededed] flex items-center gap-1"
+                  className="h-10 px-3 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] text-xs font-mono text-[var(--kilo-text)] flex items-center gap-1"
                   title="Add 15 seconds"
                 >
                   <Plus className="w-3 h-3" /> 15s
                 </button>
                 <button
                   onClick={handleCompleteAndNext}
-                  className="h-10 w-10 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] flex items-center justify-center text-[#ededed]"
+                  className="h-10 w-10 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] flex items-center justify-center text-[var(--kilo-text)]"
                   title="Next pose"
                 >
                   <SkipForward className="w-4 h-4" />
@@ -454,11 +454,11 @@ export const ActiveYogaView: React.FC<Props> = ({
 
               {/* Alignment Cues */}
               {currentStep.instructions && currentStep.instructions.length > 0 && (
-                <div className="text-left rounded-lg bg-[#121212] border border-[#242424] p-3.5 space-y-1.5">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">
+                <div className="text-left rounded-lg bg-[var(--kilo-canvas)] border border-[var(--kilo-field-alt)] p-3.5 space-y-1.5">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-dim)]">
                     Alignment Cues
                   </div>
-                  <ul className="space-y-1 text-xs text-[#9a9a9a] list-disc pl-4">
+                  <ul className="space-y-1 text-xs text-[var(--kilo-muted)] list-disc pl-4">
                     {currentStep.instructions.map((line, i) => (
                       <li key={i}>{line}</li>
                     ))}
@@ -470,32 +470,32 @@ export const ActiveYogaView: React.FC<Props> = ({
 
           {/* Up Next Card */}
           {nextStep && (
-            <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] px-4 py-3 flex items-center justify-between gap-3">
+            <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] px-4 py-3 flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Up Next</div>
-                <div className="text-xs font-semibold text-[#ededed] truncate mt-0.5">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-dim)]">Up Next</div>
+                <div className="text-xs font-semibold text-[var(--kilo-text)] truncate mt-0.5">
                   {nextStep.name}
                   {nextStep.side ? ` (${nextStep.side === 'left' ? 'Left' : 'Right'})` : ''}
                 </div>
               </div>
-              <span className="text-xs font-mono text-[#3ecf8e] shrink-0">{fmtMMSS(nextStep.durationSec)}</span>
+              <span className="text-xs font-mono text-[var(--kilo-accent)] shrink-0">{fmtMMSS(nextStep.durationSec)}</span>
             </div>
           )}
 
           {/* Full Sequence List */}
-          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] overflow-hidden">
-            <div className="px-4 py-2.5 border-b border-[#2e2e2e] flex items-center justify-between">
-              <span className="text-[11px] font-mono uppercase tracking-wider text-[#8f8f8f]">
+          <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] overflow-hidden">
+            <div className="px-4 py-2.5 border-b border-[var(--kilo-line)] flex items-center justify-between">
+              <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--kilo-muted)]">
                 Sequence ({steps.length})
               </span>
               <button
                 onClick={onDiscard}
-                className="text-[11px] text-[#707070] hover:text-red-400 flex items-center gap-1"
+                className="text-[11px] text-[var(--kilo-dim)] hover:text-[var(--kilo-danger)] flex items-center gap-1"
               >
                 <Trash2 className="w-3 h-3" /> Discard
               </button>
             </div>
-            <div className="divide-y divide-[#262626]">
+            <div className="divide-y divide-[var(--kilo-line-subtle)]">
               {steps.map((s, idx) => {
                 const done = completedKeys.has(s.key);
                 const active = idx === stepIdx;
@@ -504,29 +504,29 @@ export const ActiveYogaView: React.FC<Props> = ({
                     key={s.key}
                     onClick={() => goToStep(idx)}
                     className={`w-full px-4 py-2.5 flex items-center justify-between text-left transition-colors ${
-                      active ? 'bg-[#232323]' : 'hover:bg-[#202020]'
+                      active ? 'bg-[var(--kilo-field)]' : 'hover:bg-[var(--kilo-field)]'
                     }`}
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span
                         className={`w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-mono shrink-0 ${
                           done
-                            ? 'bg-[#006239] text-[#3ecf8e]'
+                            ? 'bg-[var(--kilo-accent-fill)] text-[var(--kilo-accent)]'
                             : active
-                            ? 'border border-[#3ecf8e] text-[#3ecf8e]'
-                            : 'bg-[#171717] text-[#707070]'
+                            ? 'border border-[var(--kilo-accent)] text-[var(--kilo-accent)]'
+                            : 'bg-[var(--kilo-surface)] text-[var(--kilo-dim)]'
                         }`}
                       >
                         {done ? <Check className="w-3 h-3" /> : idx + 1}
                       </span>
-                      <span className={`text-xs truncate ${active ? 'text-[#ededed] font-semibold' : 'text-[#b4b4b4]'}`}>
+                      <span className={`text-xs truncate ${active ? 'text-[var(--kilo-text)] font-semibold' : 'text-[var(--kilo-secondary)]'}`}>
                         {s.name}
                         {s.side && (
-                          <span className="text-[#707070] ml-1">({s.side === 'left' ? 'L' : 'R'})</span>
+                          <span className="text-[var(--kilo-dim)] ml-1">({s.side === 'left' ? 'L' : 'R'})</span>
                         )}
                       </span>
                     </div>
-                    <span className="text-[11px] font-mono text-[#707070] shrink-0">{fmtMMSS(s.durationSec)}</span>
+                    <span className="text-[11px] font-mono text-[var(--kilo-dim)] shrink-0">{fmtMMSS(s.durationSec)}</span>
                   </button>
                 );
               })}

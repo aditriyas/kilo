@@ -73,21 +73,21 @@ export const AuthModal: React.FC<Props> = ({
   };
 
   const card = (
-    <div className="w-full max-w-sm rounded-lg bg-[#171717] border border-[#2e2e2e] p-6 space-y-4 shadow-xl shadow-black/50">
+    <div className="w-full max-w-sm rounded-lg bg-[var(--kilo-surface)] border border-[var(--kilo-line)] p-6 space-y-4 shadow-xl shadow-black/50">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2.5">
           <img src="/icon.svg" alt="Kilo" className="w-7 h-7 rounded-md" />
           <div>
-            <h2 className="text-sm font-semibold text-[#ededed]">
+            <h2 className="text-sm font-semibold text-[var(--kilo-text)]">
               {mode === 'signin' ? 'Sign in to Kilo' : mode === 'signup' ? 'Create Kilo Account' : 'Reset Password'}
             </h2>
             {fullPage && (
-              <p className="text-[11px] text-[#707070]">Strength & Yoga tracker with cloud sync</p>
+              <p className="text-[11px] text-[var(--kilo-dim)]">Strength & Yoga tracker with cloud sync</p>
             )}
           </div>
         </div>
         {!fullPage && (
-          <button onClick={onClose} className="p-1 rounded-md text-[#707070] hover:text-[#ededed] hover:bg-[#262626]">
+          <button onClick={onClose} className="p-1 rounded-md text-[var(--kilo-dim)] hover:text-[var(--kilo-text)] hover:bg-[var(--kilo-line-subtle)]">
             <X className="w-4 h-4" />
           </button>
         )}
@@ -95,12 +95,12 @@ export const AuthModal: React.FC<Props> = ({
 
         {/* Mode Switcher */}
         {mode !== 'reset' && (
-          <div className="grid grid-cols-2 gap-1 bg-[#121212] p-1 rounded-md border border-[#2e2e2e]">
+          <div className="grid grid-cols-2 gap-1 bg-[var(--kilo-canvas)] p-1 rounded-md border border-[var(--kilo-line)]">
             <button
               type="button"
               onClick={() => { setMode('signin'); setError(''); setSuccess(''); }}
               className={`h-8 rounded text-xs font-medium transition-colors ${
-                mode === 'signin' ? 'bg-[#232323] text-[#ededed] border border-[#363636]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+                mode === 'signin' ? 'bg-[var(--kilo-field)] text-[var(--kilo-text)] border border-[var(--kilo-line-strong)]' : 'text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
               }`}
             >
               Sign In
@@ -109,7 +109,7 @@ export const AuthModal: React.FC<Props> = ({
               type="button"
               onClick={() => { setMode('signup'); setError(''); setSuccess(''); }}
               className={`h-8 rounded text-xs font-medium transition-colors ${
-                mode === 'signup' ? 'bg-[#232323] text-[#ededed] border border-[#363636]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+                mode === 'signup' ? 'bg-[var(--kilo-field)] text-[var(--kilo-text)] border border-[var(--kilo-line-strong)]' : 'text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
               }`}
             >
               Create Account
@@ -123,7 +123,7 @@ export const AuthModal: React.FC<Props> = ({
             <button
               type="button"
               onClick={onGoogleLogin}
-              className="w-full h-9 rounded-md bg-[#ededed] hover:bg-white text-[#121212] text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-9 rounded-md bg-[var(--kilo-text)] hover:bg-[var(--kilo-text-alt)] text-[var(--kilo-canvas)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
             >
               <svg viewBox="0 0 24 24" className="w-4 h-4">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -134,10 +134,10 @@ export const AuthModal: React.FC<Props> = ({
               Continue with Google
             </button>
 
-            <div className="flex items-center gap-2.5 text-[11px] text-[#707070]">
-              <div className="h-px flex-1 bg-[#2e2e2e]" />
+            <div className="flex items-center gap-2.5 text-[11px] text-[var(--kilo-dim)]">
+              <div className="h-px flex-1 bg-[var(--kilo-line)]" />
               <span>or with email</span>
-              <div className="h-px flex-1 bg-[#2e2e2e]" />
+              <div className="h-px flex-1 bg-[var(--kilo-line)]" />
             </div>
           </>
         )}
@@ -145,32 +145,32 @@ export const AuthModal: React.FC<Props> = ({
         <form onSubmit={handleSubmit} className="space-y-3">
           {mode === 'signup' && (
             <div>
-              <label className="block text-[11px] font-medium text-[#8f8f8f] mb-1">Full Name</label>
+              <label className="block text-[11px] font-medium text-[var(--kilo-muted)] mb-1">Full Name</label>
               <div className="relative">
-                <User className="w-3.5 h-3.5 text-[#707070] absolute left-3 top-1/2 -translate-y-1/2" />
+                <User className="w-3.5 h-3.5 text-[var(--kilo-dim)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="Your name"
-                  className="w-full h-9 pl-9 pr-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs text-[#ededed] placeholder-[#606060] focus:border-[#3ecf8e] outline-none"
+                  className="w-full h-9 pl-9 pr-3 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs text-[var(--kilo-text)] placeholder-[var(--kilo-placeholder)] focus:border-[var(--kilo-accent)] outline-none"
                 />
               </div>
             </div>
           )}
 
           <div>
-            <label className="block text-[11px] font-medium text-[#8f8f8f] mb-1">Email</label>
+            <label className="block text-[11px] font-medium text-[var(--kilo-muted)] mb-1">Email</label>
             <div className="relative">
-              <Mail className="w-3.5 h-3.5 text-[#707070] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Mail className="w-3.5 h-3.5 text-[var(--kilo-dim)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="email"
                 required
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="you@example.com"
-                className="w-full h-9 pl-9 pr-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs text-[#ededed] placeholder-[#606060] focus:border-[#3ecf8e] outline-none"
+                className="w-full h-9 pl-9 pr-3 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs text-[var(--kilo-text)] placeholder-[var(--kilo-placeholder)] focus:border-[var(--kilo-accent)] outline-none"
               />
             </div>
           </div>
@@ -178,19 +178,19 @@ export const AuthModal: React.FC<Props> = ({
           {mode !== 'reset' && (
             <div>
               <div className="flex items-center justify-between mb-1">
-                <label className="text-[11px] font-medium text-[#8f8f8f]">Password</label>
+                <label className="text-[11px] font-medium text-[var(--kilo-muted)]">Password</label>
                 {mode === 'signin' && (
                   <button
                     type="button"
                     onClick={() => { setMode('reset'); setError(''); setSuccess(''); }}
-                    className="text-[11px] text-[#3ecf8e] hover:underline"
+                    className="text-[11px] text-[var(--kilo-accent)] hover:underline"
                   >
                     Forgot password?
                   </button>
                 )}
               </div>
               <div className="relative">
-                <Lock className="w-3.5 h-3.5 text-[#707070] absolute left-3 top-1/2 -translate-y-1/2" />
+                <Lock className="w-3.5 h-3.5 text-[var(--kilo-dim)] absolute left-3 top-1/2 -translate-y-1/2" />
                 <input
                   type="password"
                   required
@@ -198,21 +198,21 @@ export const AuthModal: React.FC<Props> = ({
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Min. 6 characters"
-                  className="w-full h-9 pl-9 pr-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs text-[#ededed] placeholder-[#606060] focus:border-[#3ecf8e] outline-none"
+                  className="w-full h-9 pl-9 pr-3 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs text-[var(--kilo-text)] placeholder-[var(--kilo-placeholder)] focus:border-[var(--kilo-accent)] outline-none"
                 />
               </div>
             </div>
           )}
 
           {error && (
-            <div className="p-2.5 rounded-md bg-red-500/10 border border-red-500/25 text-xs text-red-400 flex items-start gap-2">
+            <div className="p-2.5 rounded-md bg-red-500/10 border border-red-500/25 text-xs text-[var(--kilo-danger)] flex items-start gap-2">
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{error}</span>
             </div>
           )}
 
           {success && (
-            <div className="p-2.5 rounded-md bg-[#3ecf8e]/10 border border-[#3ecf8e]/30 text-xs text-[#3ecf8e] flex items-start gap-2">
+            <div className="p-2.5 rounded-md bg-[var(--kilo-accent)]/10 border border-[var(--kilo-accent)]/30 text-xs text-[var(--kilo-accent)] flex items-start gap-2">
               <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
               <span>{success}</span>
             </div>
@@ -221,7 +221,7 @@ export const AuthModal: React.FC<Props> = ({
           <button
             type="submit"
             disabled={loading}
-            className="w-full h-9 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 disabled:opacity-50 text-[#ededed] text-xs font-medium transition-colors"
+            className="w-full h-9 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 disabled:opacity-50 text-[var(--kilo-text)] text-xs font-medium transition-colors"
           >
             {loading
               ? 'Please wait...'
@@ -236,7 +236,7 @@ export const AuthModal: React.FC<Props> = ({
             <button
               type="button"
               onClick={() => { setMode('signin'); setError(''); setSuccess(''); }}
-              className="w-full text-center text-xs text-[#8f8f8f] hover:text-[#ededed] pt-1"
+              className="w-full text-center text-xs text-[var(--kilo-muted)] hover:text-[var(--kilo-text)] pt-1"
             >
               Back to Sign In
             </button>
@@ -244,11 +244,11 @@ export const AuthModal: React.FC<Props> = ({
         </form>
 
         {fullPage && onContinueAsGuest && (
-          <div className="pt-2 border-t border-[#262626]">
+          <div className="pt-2 border-t border-[var(--kilo-line-subtle)]">
             <button
               type="button"
               onClick={onContinueAsGuest}
-              className="w-full h-9 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-medium text-[#b4b4b4] hover:text-[#ededed] transition-colors"
+              className="w-full h-9 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] text-xs font-medium text-[var(--kilo-secondary)] hover:text-[var(--kilo-text)] transition-colors"
             >
               Continue as Guest
             </button>
@@ -259,9 +259,9 @@ export const AuthModal: React.FC<Props> = ({
 
   if (fullPage) {
     return (
-      <div className="min-h-screen bg-[#121212] text-[#ededed] flex flex-col items-center justify-center p-4">
+      <div className="min-h-screen bg-[var(--kilo-canvas)] text-[var(--kilo-text)] flex flex-col items-center justify-center p-4">
         {card}
-        <p className="text-[11px] text-[#606060] mt-5 font-mono">
+        <p className="text-[11px] text-[var(--kilo-placeholder)] mt-5 font-mono">
           Your workouts, routines & yoga flows sync securely across devices.
         </p>
       </div>

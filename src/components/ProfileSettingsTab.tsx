@@ -9,6 +9,7 @@ import { exportWorkoutsToHevyCSV, uid } from '../lib/store';
 import { importHevyCSV, type HevyImportResult } from '../lib/hevyImport';
 import type { RoutineConflict, RoutineConflictChoice } from '../lib/store';
 import { RoutineConflictReview } from './RoutineConflictReview';
+import { THEME_OPTIONS, type ThemePreference } from '../lib/theme';
 
 interface CloudUser {
   id: string;
@@ -18,6 +19,8 @@ interface CloudUser {
 }
 
 interface Props {
+  themePreference: ThemePreference;
+  onThemeChange: (value: ThemePreference) => void;
   state: AppState;
   allExercises: ExerciseTemplate[];
   user: CloudUser | null;
@@ -37,6 +40,8 @@ interface Props {
 }
 
 export const ProfileSettingsTab: React.FC<Props> = ({
+  themePreference,
+  onThemeChange,
   state,
   allExercises,
   user,
@@ -147,24 +152,24 @@ export const ProfileSettingsTab: React.FC<Props> = ({
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-[#ededed] tracking-tight">Profile & Settings</h1>
-        <p className="text-xs text-[#8f8f8f] mt-0.5">Cloud sync with Google Login, measurements, and data export.</p>
+        <h1 className="text-2xl font-semibold text-[var(--kilo-text)] tracking-tight">Profile & Settings</h1>
+        <p className="text-xs text-[var(--kilo-muted)] mt-0.5">Cloud sync with Google Login, measurements, and data export.</p>
       </div>
 
       {/* Cloud Sync & Google Login Card */}
-      <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-4">
+      <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-5 space-y-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             {user ? (
-              <Cloud className="w-5 h-5 text-emerald-400" />
+              <Cloud className="w-5 h-5 text-[var(--kilo-accent)]" />
             ) : (
-              <CloudOff className="w-5 h-5 text-[#707070]" />
+              <CloudOff className="w-5 h-5 text-[var(--kilo-dim)]" />
             )}
             <div>
-              <div className="text-sm font-bold text-[#ededed]">
+              <div className="text-sm font-bold text-[var(--kilo-text)]">
                 {user ? user.fullName || user.email : 'Cloud Sync (Supabase + Google)'}
               </div>
-              <div className="text-xs text-[#8f8f8f]">
+              <div className="text-xs text-[var(--kilo-muted)]">
                 {user
                   ? `${user.email} · ${syncStatus === 'pending' ? 'Sync pending' : syncStatus === 'syncing' ? 'Syncing…' : syncStatus === 'synced' ? 'Synced to Cloud' : syncStatus === 'error' ? 'Sync needs attention' : 'Connected'}`
                   : isSupabaseConfigured
@@ -178,7 +183,7 @@ export const ProfileSettingsTab: React.FC<Props> = ({
         {user ? (
           <div className="space-y-2.5">
             {syncError && (
-              <div className="p-2.5 rounded-md bg-red-500/10 border border-red-500/25 text-xs text-red-400">
+              <div className="p-2.5 rounded-md bg-red-500/10 border border-red-500/25 text-xs text-[var(--kilo-danger)]">
                 Sync error: {syncError}
               </div>
             )}
@@ -188,14 +193,14 @@ export const ProfileSettingsTab: React.FC<Props> = ({
             <div className="flex gap-2.5">
               {!routineConflict && <button
                 onClick={onSyncNow}
-                className="flex-1 h-10 rounded-md bg-[#232323] hover:bg-[#2a2a2a] border border-[#363636] text-[#3ecf8e] text-xs font-semibold flex items-center justify-center gap-1.5"
+                className="flex-1 h-10 rounded-md bg-[var(--kilo-field)] hover:bg-[var(--kilo-field-hover)] border border-[var(--kilo-line-strong)] text-[var(--kilo-accent)] text-xs font-semibold flex items-center justify-center gap-1.5"
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${syncStatus === 'syncing' ? 'animate-spin' : ''}`} />
                 {syncStatus === 'error' ? 'Retry Sync' : 'Sync Now'}
               </button>}
               <button
                 onClick={onLogout}
-                className="px-4 h-10 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-red-400 text-xs font-semibold flex items-center justify-center gap-1.5"
+                className="px-4 h-10 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-[var(--kilo-danger)] text-xs font-semibold flex items-center justify-center gap-1.5"
               >
                 <LogOut className="w-3.5 h-3.5" /> Sign Out
               </button>
@@ -206,7 +211,7 @@ export const ProfileSettingsTab: React.FC<Props> = ({
             <button
               onClick={onGoogleLogin}
               disabled={!isSupabaseConfigured}
-              className="w-full h-10 rounded-md bg-[#ededed] hover:bg-white disabled:opacity-40 text-[#121212] text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
+              className="w-full h-10 rounded-md bg-[var(--kilo-text)] hover:bg-[var(--kilo-text-alt)] disabled:opacity-40 text-[var(--kilo-canvas)] text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
             >
               <svg viewBox="0 0 24 24" className="w-4 h-4">
                 <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -219,7 +224,7 @@ export const ProfileSettingsTab: React.FC<Props> = ({
             <button
               onClick={onOpenAuth}
               disabled={!isSupabaseConfigured}
-              className="w-full h-10 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 disabled:opacity-40 text-[#ededed] text-xs font-medium flex items-center justify-center transition-colors"
+              className="w-full h-10 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 disabled:opacity-40 text-[var(--kilo-text)] text-xs font-medium flex items-center justify-center transition-colors"
             >
               Sign In or Create Account with Email
             </button>
@@ -228,34 +233,34 @@ export const ProfileSettingsTab: React.FC<Props> = ({
       </div>
 
       {/* Migrate from Hevy Card */}
-      <div className="rounded-lg bg-[#1c1c1c] border border-[#3ecf8e]/35 p-5 space-y-3.5">
+      <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-accent)]/35 p-5 space-y-3.5">
         <div className="flex items-start gap-2.5">
-          <FileSpreadsheet className="w-5 h-5 text-[#3ecf8e] shrink-0 mt-0.5" />
+          <FileSpreadsheet className="w-5 h-5 text-[var(--kilo-accent)] shrink-0 mt-0.5" />
           <div>
-            <div className="text-sm font-bold text-[#ededed]">Migrate All Data from Hevy</div>
-            <div className="text-xs text-[#8f8f8f] mt-0.5 leading-relaxed">
-              In Hevy app: <span className="text-[#ededed] font-semibold">Settings → Export & Import Data → Export Workouts</span>, then upload <code className="text-[#3ecf8e]">workouts.csv</code> here. All history, sets, weights, reps, RPE & previous records transfer automatically.
+            <div className="text-sm font-bold text-[var(--kilo-text)]">Migrate All Data from Hevy</div>
+            <div className="text-xs text-[var(--kilo-muted)] mt-0.5 leading-relaxed">
+              In Hevy app: <span className="text-[var(--kilo-text)] font-semibold">Settings → Export & Import Data → Export Workouts</span>, then upload <code className="text-[var(--kilo-accent)]">workouts.csv</code> here. All history, sets, weights, reps, RPE & previous records transfer automatically.
             </div>
           </div>
         </div>
 
-        <label className="flex items-center gap-2 text-xs text-[#b4b4b4] cursor-pointer select-none">
+        <label className="flex items-center gap-2 text-xs text-[var(--kilo-secondary)] cursor-pointer select-none">
           <input
             type="checkbox"
             checked={hevyAutoRoutines}
             onChange={(e) => setHevyAutoRoutines(e.target.checked)}
-            className="w-4 h-4 accent-[#3ecf8e] rounded"
+            className="w-4 h-4 accent-[var(--kilo-accent)] rounded"
           />
           Also auto-create Routines from my latest Hevy workouts
         </label>
 
-        <label className="w-full h-11 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-[#ededed] text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors ">
+        <label className="w-full h-11 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-[var(--kilo-text)] text-sm font-bold flex items-center justify-center gap-2 cursor-pointer transition-colors ">
           <Upload className="w-4 h-4" /> Import Hevy workouts.csv
           <input type="file" accept=".csv,text/csv" onChange={handleImportHevyCSV} className="hidden" />
         </label>
 
         {hevyStatus && (
-          <div className={`text-xs font-semibold flex items-center gap-1.5 ${hevyStatus.ok ? 'text-emerald-400' : 'text-red-400'}`}>
+          <div className={`text-xs font-semibold flex items-center gap-1.5 ${hevyStatus.ok ? 'text-[var(--kilo-accent)]' : 'text-[var(--kilo-danger)]'}`}>
             {hevyStatus.ok && <CheckCircle2 className="w-4 h-4 shrink-0" />}
             <span>{hevyStatus.msg}</span>
           </div>
@@ -263,9 +268,9 @@ export const ProfileSettingsTab: React.FC<Props> = ({
       </div>
 
       {/* Body Measurements */}
-      <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-4">
-        <div className="flex items-center gap-2 text-sm font-bold text-[#ededed]">
-          <Scale className="w-4 h-4 text-[#3ecf8e]" /> Body Measurements
+      <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-5 space-y-4">
+        <div className="flex items-center gap-2 text-sm font-bold text-[var(--kilo-text)]">
+          <Scale className="w-4 h-4 text-[var(--kilo-accent)]" /> Body Measurements
         </div>
         <form onSubmit={handleAddMeasurement} className="grid grid-cols-2 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] gap-2">
           <input
@@ -275,7 +280,7 @@ export const ProfileSettingsTab: React.FC<Props> = ({
             value={weight}
             onChange={(e) => setWeight(e.target.value)}
             placeholder={`Weight (${state.preferences.weightUnit})`}
-            className="h-10 w-full min-w-0 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] outline-none focus:border-[#3ecf8e]"
+            className="h-10 w-full min-w-0 px-3 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-sm text-[var(--kilo-text)] outline-none focus:border-[var(--kilo-accent)]"
           />
           <input
             type="number"
@@ -284,11 +289,11 @@ export const ProfileSettingsTab: React.FC<Props> = ({
             value={bf}
             onChange={(e) => setBf(e.target.value)}
             placeholder="Body Fat %"
-            className="h-10 w-full min-w-0 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] outline-none focus:border-[#3ecf8e]"
+            className="h-10 w-full min-w-0 px-3 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-sm text-[var(--kilo-text)] outline-none focus:border-[var(--kilo-accent)]"
           />
           <button
             type="submit"
-            className="col-span-2 sm:col-span-1 px-4 h-10 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-[#ededed] text-xs font-bold"
+            className="col-span-2 sm:col-span-1 px-4 h-10 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-[var(--kilo-text)] text-xs font-bold"
           >
             Log
           </button>
@@ -301,13 +306,13 @@ export const ProfileSettingsTab: React.FC<Props> = ({
                 <YAxis domain={['dataMin - 1', 'dataMax + 1']} stroke="#6b7280" fontSize={10} tickLine={false} axisLine={false} width={34} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#1c1c1c',
-                    borderColor: '#2e2e2e',
+                    backgroundColor: 'var(--kilo-card)',
+                    borderColor: 'var(--kilo-line)',
                     borderRadius: '10px',
                     fontSize: '12px',
                   }}
                 />
-                <Line type="monotone" dataKey="weight" stroke="#3ecf8e" strokeWidth={2.5} dot={{ r: 3.5 }} />
+                <Line type="monotone" dataKey="weight" stroke="var(--kilo-accent)" strokeWidth={2.5} dot={{ r: 3.5 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -315,9 +320,9 @@ export const ProfileSettingsTab: React.FC<Props> = ({
         {state.measurements.length > 0 && (
           <div className="space-y-1.5 pt-1">
             {state.measurements.slice(0, 5).map((m) => (
-              <div key={m.id} className="flex items-center justify-between text-xs px-3 py-2 rounded-md bg-[#121212]">
-                <span className="text-[#8f8f8f]">{m.date}</span>
-                <span className="font-bold text-[#ededed]">
+              <div key={m.id} className="flex items-center justify-between text-xs px-3 py-2 rounded-md bg-[var(--kilo-canvas)]">
+                <span className="text-[var(--kilo-muted)]">{m.date}</span>
+                <span className="font-bold text-[var(--kilo-text)]">
                   {m.weightKg} {state.preferences.weightUnit}
                   {m.bodyFatPct ? ` · ${m.bodyFatPct}% BF` : ''}
                 </span>
@@ -328,17 +333,28 @@ export const ProfileSettingsTab: React.FC<Props> = ({
       </div>
 
       {/* Preferences */}
-      <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-4">
-        <div className="text-sm font-bold text-[#ededed]">Preferences</div>
+      <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-5 space-y-4">
+        <div className="text-sm font-bold text-[var(--kilo-text)]">Preferences</div>
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-xs font-semibold text-[var(--kilo-secondary)]">Appearance</legend>
+          <div className="flex gap-2">
+            {THEME_OPTIONS.map((option) => (
+              <button key={option} type="button" aria-pressed={themePreference === option} onClick={() => onThemeChange(option)}
+                className="min-h-10 flex-1 rounded-md border border-[var(--kilo-line)] bg-[var(--kilo-field)] px-3 text-xs font-semibold capitalize text-[var(--kilo-text)] aria-pressed:border-[var(--kilo-accent)] aria-pressed:bg-[var(--kilo-accent-fill)]">
+                {option}
+              </button>
+            ))}
+          </div>
+        </fieldset>
         <div className="flex items-center justify-between">
-          <span className="text-xs text-[#b4b4b4]">Weight Unit</span>
-          <div className="flex gap-1 bg-[#121212] p-1 rounded-md border border-[#2e2e2e]">
+          <span className="text-xs text-[var(--kilo-secondary)]">Weight Unit</span>
+          <div className="flex gap-1 bg-[var(--kilo-canvas)] p-1 rounded-md border border-[var(--kilo-line)]">
             {(['kg', 'lbs'] as const).map((u) => (
               <button
                 key={u}
                 onClick={() => onUpdatePrefs({ ...state.preferences, weightUnit: u })}
                 className={`px-3.5 py-1 rounded-lg text-xs font-bold uppercase ${
-                  state.preferences.weightUnit === u ? 'bg-[#006239] text-[#ededed]' : 'text-[#8f8f8f]'
+                  state.preferences.weightUnit === u ? 'bg-[var(--kilo-accent-fill)] text-[var(--kilo-text)]' : 'text-[var(--kilo-muted)]'
                 }`}
               >
                 {u}
@@ -347,11 +363,11 @@ export const ProfileSettingsTab: React.FC<Props> = ({
           </div>
         </div>
         <div className="flex items-center justify-between">
-          <span className="text-xs text-[#b4b4b4]">Default Rest Timer</span>
+          <span className="text-xs text-[var(--kilo-secondary)]">Default Rest Timer</span>
           <select
             value={state.preferences.defaultRestSec}
             onChange={(e) => onUpdatePrefs({ ...state.preferences, defaultRestSec: Number(e.target.value) })}
-            className="h-9 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs font-bold text-[#ededed] outline-none"
+            className="h-9 px-3 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs font-bold text-[var(--kilo-text)] outline-none"
           >
             <option value={60}>1:00</option>
             <option value={90}>1:30</option>
@@ -363,40 +379,40 @@ export const ProfileSettingsTab: React.FC<Props> = ({
       </div>
 
       {/* Data Export / Import */}
-      <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-3">
-        <div className="text-sm font-bold text-[#ededed]">Data & Backup</div>
+      <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-5 space-y-3">
+        <div className="text-sm font-bold text-[var(--kilo-text)]">Data & Backup</div>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <button
             onClick={handleDownloadCSV}
-            className="h-10 rounded-md bg-white/6 hover:bg-white/12 text-xs font-bold text-[#ededed] flex items-center justify-center gap-1.5"
+            className="h-10 rounded-md bg-[var(--kilo-overlay)]/6 hover:bg-[var(--kilo-overlay)]/12 text-xs font-bold text-[var(--kilo-text)] flex items-center justify-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" /> Export Workouts CSV
           </button>
           <button
             onClick={handleDownloadJSON}
-            className="h-10 rounded-md bg-white/6 hover:bg-white/12 text-xs font-bold text-[#ededed] flex items-center justify-center gap-1.5"
+            className="h-10 rounded-md bg-[var(--kilo-overlay)]/6 hover:bg-[var(--kilo-overlay)]/12 text-xs font-bold text-[var(--kilo-text)] flex items-center justify-center gap-1.5"
           >
             <Download className="w-3.5 h-3.5" /> Backup JSON
           </button>
-          <label className="h-10 rounded-md bg-white/6 hover:bg-white/12 text-xs font-bold text-[#ededed] flex items-center justify-center gap-1.5 cursor-pointer">
+          <label className="h-10 rounded-md bg-[var(--kilo-overlay)]/6 hover:bg-[var(--kilo-overlay)]/12 text-xs font-bold text-[var(--kilo-text)] flex items-center justify-center gap-1.5 cursor-pointer">
             <Upload className="w-3.5 h-3.5" /> Import JSON
             <input type="file" accept="application/json" onChange={handleImportJSON} className="hidden" />
           </label>
         </div>
         {importMsg && (
-          <div className="text-xs text-emerald-400 flex items-center gap-1.5">
+          <div className="text-xs text-[var(--kilo-accent)] flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4" /> {importMsg}
           </div>
         )}
       </div>
 
       {/* Danger Zone: Cleanse Routines & History for Fresh Re-Import */}
-      <div className="rounded-lg bg-[#1c1c1c] border border-red-500/25 p-5 space-y-3">
+      <div className="rounded-lg bg-[var(--kilo-card)] border border-red-500/25 p-5 space-y-3">
         <div className="flex items-start gap-2.5">
-          <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+          <AlertTriangle className="w-4 h-4 text-[var(--kilo-danger)] shrink-0 mt-0.5" />
           <div>
-            <div className="text-sm font-bold text-red-400">Reset Routines & History</div>
-            <p className="text-xs text-[#8f8f8f] mt-0.5 leading-relaxed">
+            <div className="text-sm font-bold text-[var(--kilo-danger)]">Reset Routines & History</div>
+            <p className="text-xs text-[var(--kilo-muted)] mt-0.5 leading-relaxed">
               Permanently delete all routines, folders, custom exercises, and workout history from this device and Supabase cloud. Ideal before doing a clean Hevy CSV re-import. (Body measurements & preferences are kept.)
             </p>
           </div>
@@ -409,13 +425,13 @@ export const ProfileSettingsTab: React.FC<Props> = ({
               setConfirmWipe(true);
               setWipeMsg(null);
             }}
-            className="h-9 px-3.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-xs font-semibold text-red-400 flex items-center gap-1.5 transition-colors"
+            className="h-9 px-3.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-xs font-semibold text-[var(--kilo-danger)] flex items-center gap-1.5 transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" /> Clear All Routines & History
           </button>
         ) : (
           <div className="p-3 rounded-md bg-red-500/10 border border-red-500/30 space-y-2.5">
-            <div className="text-xs text-red-300 font-medium">
+            <div className="text-xs text-[var(--kilo-danger)] font-medium">
               Are you sure? This will wipe {state.workouts.length} workout(s) and {state.routines.length} routine(s) locally & in cloud.
             </div>
             <div className="flex flex-wrap gap-2">
@@ -441,7 +457,7 @@ export const ProfileSettingsTab: React.FC<Props> = ({
                 type="button"
                 disabled={wiping}
                 onClick={() => setConfirmWipe(false)}
-                className="h-9 px-3.5 rounded-md bg-[#232323] hover:bg-[#2a2a2a] border border-[#363636] text-xs font-medium text-[#b4b4b4]"
+                className="h-9 px-3.5 rounded-md bg-[var(--kilo-field)] hover:bg-[var(--kilo-field-hover)] border border-[var(--kilo-line-strong)] text-xs font-medium text-[var(--kilo-secondary)]"
               >
                 Cancel
               </button>
@@ -450,7 +466,7 @@ export const ProfileSettingsTab: React.FC<Props> = ({
         )}
 
         {wipeMsg && (
-          <div className={`text-xs font-semibold flex items-center gap-1.5 ${wipeMsg.ok ? 'text-emerald-400' : 'text-red-400'}`}>
+          <div className={`text-xs font-semibold flex items-center gap-1.5 ${wipeMsg.ok ? 'text-[var(--kilo-accent)]' : 'text-[var(--kilo-danger)]'}`}>
             {wipeMsg.ok && <CheckCircle2 className="w-4 h-4 shrink-0" />}
             <span>{wipeMsg.msg}</span>
           </div>

@@ -87,23 +87,23 @@ export const RoutinesTab: React.FC<Props> = ({
     return (
       <div
         key={r.id}
-        className="rounded-lg bg-[#23262b] border border-[#383e46] hover:border-[#58616d] p-4 flex flex-col justify-between gap-4 transition-colors"
+        className="rounded-lg bg-[var(--kilo-workout-card)] border border-[var(--kilo-workout-line)] hover:border-[var(--kilo-workout-outline)] p-4 flex flex-col justify-between gap-4 transition-colors"
       >
         <div>
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <h3 className="text-sm font-semibold text-[#ededed] leading-snug">{r.title}</h3>
+                <h3 className="text-sm font-semibold text-[var(--kilo-text)] leading-snug">{r.title}</h3>
                 {yoga && (
-                  <span className="px-1.5 py-0.5 rounded bg-[#006239]/35 border border-[#3ecf8e]/35 text-[10px] font-mono text-[#3ecf8e] uppercase">
+                  <span className="px-1.5 py-0.5 rounded bg-[var(--kilo-accent-fill)]/35 border border-[var(--kilo-accent)]/35 text-[10px] font-mono text-[var(--kilo-accent)] uppercase">
                     {r.yogaStyle || 'Yoga'}
                   </span>
                 )}
               </div>
               {yoga && (
-                <div className="flex items-center gap-2 text-[11px] font-mono text-[#707070] mt-1">
+                <div className="flex items-center gap-2 text-[11px] font-mono text-[var(--kilo-dim)] mt-1">
                   <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3 text-[#3ecf8e]" /> ~{yogaMin} min
+                    <Clock className="w-3 h-3 text-[var(--kilo-accent)]" /> ~{yogaMin} min
                   </span>
                   <span>·</span>
                   <span>{r.exercises.length} poses</span>
@@ -114,43 +114,43 @@ export const RoutinesTab: React.FC<Props> = ({
               <button
                 onClick={() => onEditRoutine(r)}
                 title="Edit routine"
-                className="p-1.5 rounded-md text-[#707070] hover:text-[#ededed] hover:bg-[#262626] transition-colors"
+                className="p-1.5 rounded-md text-[var(--kilo-dim)] hover:text-[var(--kilo-text)] hover:bg-[var(--kilo-line-subtle)] transition-colors"
               >
                 <Edit3 className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => onDuplicateRoutine(r)}
                 title="Duplicate routine"
-                className="p-1.5 rounded-md text-[#707070] hover:text-[#ededed] hover:bg-[#262626] transition-colors"
+                className="p-1.5 rounded-md text-[var(--kilo-dim)] hover:text-[var(--kilo-text)] hover:bg-[var(--kilo-line-subtle)] transition-colors"
               >
                 <Copy className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => onDeleteRoutine(r.id)}
                 title="Delete routine"
-                className="p-1.5 rounded-md text-[#707070] hover:text-red-400 hover:bg-red-500/10 transition-colors"
+                className="p-1.5 rounded-md text-[var(--kilo-dim)] hover:text-[var(--kilo-danger)] hover:bg-red-500/10 transition-colors"
               >
                 <Trash2 className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
-          <p className="text-xs text-[#8f8f8f] mt-1.5 line-clamp-2 leading-relaxed">
+          <p className="text-xs text-[var(--kilo-muted)] mt-1.5 line-clamp-2 leading-relaxed">
             {preview || (yoga ? 'No poses added yet' : 'No exercises added yet')}
-            {extra && <span className="text-[#707070] font-mono">{extra}</span>}
+            {extra && <span className="text-[var(--kilo-dim)] font-mono">{extra}</span>}
           </p>
         </div>
 
         <button
           onClick={() => onStartRoutine(r)}
-          className="w-full h-9 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-[#ededed] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99]"
+          className="w-full h-9 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-[var(--kilo-text)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors active:scale-[0.99]"
         >
           {yoga ? (
             <>
-              <Sparkles className="w-3.5 h-3.5 text-[#3ecf8e]" /> Start Yoga Flow
+              <Sparkles className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> Start Yoga Flow
             </>
           ) : (
             <>
-              <Play className="w-3.5 h-3.5 text-[#3ecf8e] fill-current" /> Start Routine
+              <Play className="w-3.5 h-3.5 text-[var(--kilo-accent)] fill-current" /> Start Routine
             </>
           )}
         </button>
@@ -161,38 +161,38 @@ export const RoutinesTab: React.FC<Props> = ({
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-[#2e2e2e]">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-[var(--kilo-line)]">
         <div>
-          <h1 className="text-xl font-semibold text-[#ededed] tracking-tight">Workout & Yoga</h1>
-          <p className="text-xs text-[#8f8f8f] mt-1">Start a strength routine, guided yoga flow, or quick session log.</p>
+          <h1 className="text-xl font-semibold text-[var(--kilo-text)] tracking-tight">Workout & Yoga</h1>
+          <p className="text-xs text-[var(--kilo-muted)] mt-1">Start a strength routine, guided yoga flow, or quick session log.</p>
         </div>
         <div className="flex items-center gap-2">
           <button
             onClick={onQuickLogYoga}
-            className="h-9 px-3 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] hover:border-[#3ecf8e]/40 text-[#ededed] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+            className="h-9 px-3 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] hover:border-[var(--kilo-accent)]/40 text-[var(--kilo-text)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
           >
-            <Sparkles className="w-3.5 h-3.5 text-[#3ecf8e]" /> Quick Log Yoga
+            <Sparkles className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> Quick Log Yoga
           </button>
           <button
             onClick={onStartEmpty}
-            className="h-9 px-3 rounded-md bg-[#232323] hover:bg-[#2a2a2a] border border-[#363636] text-[#ededed] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
+            className="h-9 px-3 rounded-md bg-[var(--kilo-field)] hover:bg-[var(--kilo-field-hover)] border border-[var(--kilo-line-strong)] text-[var(--kilo-text)] text-xs font-medium flex items-center justify-center gap-1.5 transition-colors"
           >
-            <Zap className="w-3.5 h-3.5 text-[#3ecf8e]" /> Empty Workout
+            <Zap className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> Empty Workout
           </button>
         </div>
       </div>
 
       {/* Activity Filter + Routines Toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#171717] border border-[#2e2e2e]">
+        <div className="flex items-center gap-1 p-0.5 rounded-md bg-[var(--kilo-surface)] border border-[var(--kilo-line)]">
           {(['all', 'strength', 'yoga'] as const).map((f) => (
             <button
               key={f}
               onClick={() => setActivityFilter(f)}
               className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
                 activityFilter === f
-                  ? 'bg-[#262626] text-[#ededed]'
-                  : 'text-[#8f8f8f] hover:text-[#ededed]'
+                  ? 'bg-[var(--kilo-line-subtle)] text-[var(--kilo-text)]'
+                  : 'text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
               }`}
             >
               {f === 'all' ? `All (${routines.length})` : f === 'strength' ? 'Strength' : 'Yoga & Mobility'}
@@ -203,15 +203,15 @@ export const RoutinesTab: React.FC<Props> = ({
         <div className="flex items-center gap-2">
           <button
             onClick={() => setNewFolderOpen((v) => !v)}
-            className="h-8 px-2.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-medium text-[#a0a0a0] hover:text-[#ededed] flex items-center gap-1.5 transition-colors"
+            className="h-8 px-2.5 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] text-xs font-medium text-[var(--kilo-secondary-alt)] hover:text-[var(--kilo-text)] flex items-center gap-1.5 transition-colors"
           >
             <FolderPlus className="w-3.5 h-3.5" /> Folder
           </button>
           <button
             onClick={() => onCreateRoutine(activityFilter === 'yoga' ? 'yoga' : 'strength')}
-            className="h-8 px-3 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-medium text-[#ededed] flex items-center gap-1.5 transition-colors"
+            className="h-8 px-3 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-xs font-medium text-[var(--kilo-text)] flex items-center gap-1.5 transition-colors"
           >
-            <Plus className="w-3.5 h-3.5 text-[#3ecf8e]" />
+            <Plus className="w-3.5 h-3.5 text-[var(--kilo-accent)]" />
             {activityFilter === 'yoga' ? 'New Yoga Flow' : 'New Routine'}
           </button>
         </div>
@@ -219,19 +219,19 @@ export const RoutinesTab: React.FC<Props> = ({
 
       {/* 1-click Starter Yoga Flows Banner (for existing users who don't have Yoga flows yet) */}
       {!hasAnyYoga && activityFilter !== 'strength' && (
-        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-start gap-2.5">
-            <Sparkles className="w-4 h-4 text-[#3ecf8e] shrink-0 mt-0.5" />
+            <Sparkles className="w-4 h-4 text-[var(--kilo-accent)] shrink-0 mt-0.5" />
             <div>
-              <div className="text-xs font-semibold text-[#ededed]">Starter Yoga & Mobility Flows Available</div>
-              <p className="text-[11px] text-[#8f8f8f] mt-0.5">
+              <div className="text-xs font-semibold text-[var(--kilo-text)]">Starter Yoga & Mobility Flows Available</div>
+              <p className="text-[11px] text-[var(--kilo-muted)] mt-0.5">
                 Load 4 guided sequences: Morning Mobility, Post-Lift Recovery, Full Body Vinyasa, and Evening Yin.
               </p>
             </div>
           </div>
           <button
             onClick={onLoadStarterYoga}
-            className="h-8 px-3 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-medium text-[#ededed] shrink-0"
+            className="h-8 px-3 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-xs font-medium text-[var(--kilo-text)] shrink-0"
           >
             + Load 4 Yoga Flows
           </button>
@@ -247,7 +247,7 @@ export const RoutinesTab: React.FC<Props> = ({
             setFolderName('');
             setNewFolderOpen(false);
           }}
-          className="flex gap-2 p-2.5 rounded-lg bg-[#1c1c1c] border border-[#2e2e2e]"
+          className="flex gap-2 p-2.5 rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)]"
         >
           <input
             type="text"
@@ -255,11 +255,11 @@ export const RoutinesTab: React.FC<Props> = ({
             value={folderName}
             onChange={(e) => setFolderName(e.target.value)}
             placeholder="Folder name (e.g. Upper / Lower Split or Yoga)"
-            className="flex-1 h-8 px-2.5 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs text-[#ededed] placeholder-[#606060] outline-none focus:border-[#3ecf8e]"
+            className="flex-1 h-8 px-2.5 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs text-[var(--kilo-text)] placeholder-[var(--kilo-placeholder)] outline-none focus:border-[var(--kilo-accent)]"
           />
           <button
             type="submit"
-            className="px-3 h-8 rounded-md bg-[#006239] border border-[#3ecf8e]/45 text-[#ededed] text-xs font-medium"
+            className="px-3 h-8 rounded-md bg-[var(--kilo-accent-fill)] border border-[var(--kilo-accent)]/45 text-[var(--kilo-text)] text-xs font-medium"
           >
             Create
           </button>
@@ -276,27 +276,27 @@ export const RoutinesTab: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => toggleFolder(folder.id)}
-                className="flex items-center gap-1.5 text-xs font-medium text-[#d4d4d4] hover:text-[#ededed] transition-colors"
+                className="flex items-center gap-1.5 text-xs font-medium text-[var(--kilo-secondary)] hover:text-[var(--kilo-text)] transition-colors"
               >
                 {isCollapsed ? (
-                  <ChevronRight className="w-3.5 h-3.5 text-[#707070]" />
+                  <ChevronRight className="w-3.5 h-3.5 text-[var(--kilo-dim)]" />
                 ) : (
-                  <ChevronDown className="w-3.5 h-3.5 text-[#707070]" />
+                  <ChevronDown className="w-3.5 h-3.5 text-[var(--kilo-dim)]" />
                 )}
-                <Folder className="w-3.5 h-3.5 text-[#3ecf8e]" />
+                <Folder className="w-3.5 h-3.5 text-[var(--kilo-accent)]" />
                 <span>{folder.name}</span>
-                <span className="text-[11px] font-mono text-[#707070]">({list.length})</span>
+                <span className="text-[11px] font-mono text-[var(--kilo-dim)]">({list.length})</span>
               </button>
               <button
                 onClick={() => onDeleteFolder(folder.id)}
-                className="text-[11px] text-[#606060] hover:text-red-400 transition-colors"
+                className="text-[11px] text-[var(--kilo-placeholder)] hover:text-[var(--kilo-danger)] transition-colors"
               >
                 Delete folder
               </button>
             </div>
             {!isCollapsed && (
               list.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-[#2e2e2e] p-5 text-center text-xs text-[#707070]">
+                <div className="rounded-lg border border-dashed border-[var(--kilo-line)] p-5 text-center text-xs text-[var(--kilo-dim)]">
                   No routines in this folder yet.
                 </div>
               ) : (
@@ -311,7 +311,7 @@ export const RoutinesTab: React.FC<Props> = ({
       {unfoldered.length > 0 && (
         <div className="space-y-3">
           {visibleFolders.length > 0 && (
-            <div className="text-xs font-medium uppercase tracking-wider text-[#707070]">Other Routines</div>
+            <div className="text-xs font-medium uppercase tracking-wider text-[var(--kilo-dim)]">Other Routines</div>
           )}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">{unfoldered.map(renderCard)}</div>
         </div>

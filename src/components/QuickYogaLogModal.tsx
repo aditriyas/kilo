@@ -73,17 +73,17 @@ export const QuickYogaLogModal: React.FC<Props> = ({ onSave, onClose }) => {
     <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
       <form
         onSubmit={handleSubmit}
-        className="w-full max-w-md rounded-xl bg-[#171717] border border-[#2e2e2e] overflow-hidden"
+        className="w-full max-w-md rounded-xl bg-[var(--kilo-surface)] border border-[var(--kilo-line)] overflow-hidden"
       >
-        <div className="px-5 py-4 border-b border-[#2e2e2e] flex items-center justify-between">
+        <div className="px-5 py-4 border-b border-[var(--kilo-line)] flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#3ecf8e]" />
-            <h2 className="text-sm font-semibold text-[#ededed]">Quick Log Yoga Session</h2>
+            <Sparkles className="w-4 h-4 text-[var(--kilo-accent)]" />
+            <h2 className="text-sm font-semibold text-[var(--kilo-text)]">Quick Log Yoga Session</h2>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1 rounded-md text-[#707070] hover:text-[#ededed] hover:bg-[#232323]"
+            className="p-1 rounded-md text-[var(--kilo-dim)] hover:text-[var(--kilo-text)] hover:bg-[var(--kilo-field)]"
           >
             <X className="w-4 h-4" />
           </button>
@@ -91,7 +91,7 @@ export const QuickYogaLogModal: React.FC<Props> = ({ onSave, onClose }) => {
 
         <div className="p-5 space-y-4 max-h-[75vh] overflow-y-auto">
           <div>
-            <label className="text-[11px] font-medium uppercase tracking-wider text-[#8f8f8f] block mb-1.5">
+            <label className="text-[11px] font-medium uppercase tracking-wider text-[var(--kilo-muted)] block mb-1.5">
               Style
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -102,8 +102,8 @@ export const QuickYogaLogModal: React.FC<Props> = ({ onSave, onClose }) => {
                   onClick={() => setStyle(s)}
                   className={`px-2.5 py-1.5 rounded-md text-xs font-medium border transition-colors ${
                     style === s
-                      ? 'bg-[#006239] border-[#3ecf8e]/50 text-[#ededed]'
-                      : 'bg-[#1c1c1c] border-[#2e2e2e] text-[#8f8f8f] hover:text-[#ededed]'
+                      ? 'bg-[var(--kilo-accent-fill)] border-[var(--kilo-accent)]/50 text-[var(--kilo-text)]'
+                      : 'bg-[var(--kilo-card)] border-[var(--kilo-line)] text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
                   }`}
                 >
                   {s}
@@ -113,7 +113,7 @@ export const QuickYogaLogModal: React.FC<Props> = ({ onSave, onClose }) => {
           </div>
 
           <div>
-            <label className="text-[11px] font-medium uppercase tracking-wider text-[#8f8f8f] block mb-1.5">
+            <label className="text-[11px] font-medium uppercase tracking-wider text-[var(--kilo-muted)] block mb-1.5">
               Session Title (Optional)
             </label>
             <input
@@ -121,16 +121,16 @@ export const QuickYogaLogModal: React.FC<Props> = ({ onSave, onClose }) => {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder={`${style} Yoga Practice`}
-              className="w-full h-9 px-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs text-[#ededed] placeholder-[#606060] outline-none focus:border-[#3ecf8e]"
+              className="w-full h-9 px-3 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs text-[var(--kilo-text)] placeholder-[var(--kilo-placeholder)] outline-none focus:border-[var(--kilo-accent)]"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-medium uppercase tracking-wider text-[#8f8f8f] flex items-center justify-between mb-1.5">
+            <label className="text-[11px] font-medium uppercase tracking-wider text-[var(--kilo-muted)] flex items-center justify-between mb-1.5">
               <span className="flex items-center gap-1">
-                <Clock className="w-3 h-3 text-[#3ecf8e]" /> Duration (Minutes)
+                <Clock className="w-3 h-3 text-[var(--kilo-accent)]" /> Duration (Minutes)
               </span>
-              <span className="font-mono text-[#3ecf8e]">{durationMin} min</span>
+              <span className="font-mono text-[var(--kilo-accent)]">{durationMin} min</span>
             </label>
             <div className="flex flex-wrap gap-1.5 mb-2">
               {DURATION_PRESETS.map((m) => (
@@ -140,8 +140,8 @@ export const QuickYogaLogModal: React.FC<Props> = ({ onSave, onClose }) => {
                   onClick={() => setDurationMin(m)}
                   className={`px-2.5 py-1 rounded-md text-xs font-mono border transition-colors ${
                     durationMin === m
-                      ? 'bg-[#232323] border-[#3ecf8e]/50 text-[#3ecf8e]'
-                      : 'bg-[#1c1c1c] border-[#2e2e2e] text-[#8f8f8f] hover:text-[#ededed]'
+                      ? 'bg-[var(--kilo-field)] border-[var(--kilo-accent)]/50 text-[var(--kilo-accent)]'
+                      : 'bg-[var(--kilo-card)] border-[var(--kilo-line)] text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
                   }`}
                 >
                   {m}m
@@ -154,12 +154,12 @@ export const QuickYogaLogModal: React.FC<Props> = ({ onSave, onClose }) => {
               max={300}
               value={durationMin}
               onChange={(e) => setDurationMin(Math.max(1, Number(e.target.value) || 1))}
-              className="w-28 h-8 px-2.5 rounded-md bg-[#121212] border border-[#2e2e2e] text-xs font-mono text-[#ededed] outline-none focus:border-[#3ecf8e]"
+              className="w-28 h-8 px-2.5 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-xs font-mono text-[var(--kilo-text)] outline-none focus:border-[var(--kilo-accent)]"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-medium uppercase tracking-wider text-[#8f8f8f] block mb-1.5">
+            <label className="text-[11px] font-medium uppercase tracking-wider text-[var(--kilo-muted)] block mb-1.5">
               Focus Areas
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -172,8 +172,8 @@ export const QuickYogaLogModal: React.FC<Props> = ({ onSave, onClose }) => {
                     onClick={() => toggleFocus(area)}
                     className={`px-2.5 py-1 rounded-md text-xs border transition-colors ${
                       active
-                        ? 'bg-[#232323] border-[#3ecf8e]/50 text-[#ededed]'
-                        : 'bg-[#1c1c1c] border-[#2e2e2e] text-[#707070] hover:text-[#b4b4b4]'
+                        ? 'bg-[var(--kilo-field)] border-[var(--kilo-accent)]/50 text-[var(--kilo-text)]'
+                        : 'bg-[var(--kilo-card)] border-[var(--kilo-line)] text-[var(--kilo-dim)] hover:text-[var(--kilo-secondary)]'
                     }`}
                   >
                     {area}
@@ -184,7 +184,7 @@ export const QuickYogaLogModal: React.FC<Props> = ({ onSave, onClose }) => {
           </div>
 
           <div>
-            <label className="text-[11px] font-medium uppercase tracking-wider text-[#8f8f8f] block mb-1.5">
+            <label className="text-[11px] font-medium uppercase tracking-wider text-[var(--kilo-muted)] block mb-1.5">
               Notes (Optional)
             </label>
             <textarea
@@ -192,22 +192,22 @@ export const QuickYogaLogModal: React.FC<Props> = ({ onSave, onClose }) => {
               onChange={(e) => setNotes(e.target.value)}
               rows={2}
               placeholder="Studio class, YouTube flow, energy level..."
-              className="w-full rounded-md bg-[#121212] border border-[#2e2e2e] p-2.5 text-xs text-[#ededed] placeholder-[#606060] outline-none focus:border-[#3ecf8e]"
+              className="w-full rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] p-2.5 text-xs text-[var(--kilo-text)] placeholder-[var(--kilo-placeholder)] outline-none focus:border-[var(--kilo-accent)]"
             />
           </div>
         </div>
 
-        <div className="px-5 py-3.5 border-t border-[#2e2e2e] flex justify-end gap-2">
+        <div className="px-5 py-3.5 border-t border-[var(--kilo-line)] flex justify-end gap-2">
           <button
             type="button"
             onClick={onClose}
-            className="h-9 px-3.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-medium text-[#b4b4b4]"
+            className="h-9 px-3.5 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] text-xs font-medium text-[var(--kilo-secondary)]"
           >
             Cancel
           </button>
           <button
             type="submit"
-            className="h-9 px-4 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-semibold text-[#ededed]"
+            className="h-9 px-4 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-xs font-semibold text-[var(--kilo-text)]"
           >
             Log Yoga Session
           </button>

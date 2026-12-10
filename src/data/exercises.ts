@@ -15,13 +15,29 @@ export const BUILTIN_EXERCISES: ExerciseTemplate[] = [
   { id: 'ex-cable-fly', name: 'Cable Fly Crossovers', muscleGroup: 'Chest', equipment: 'Cable' },
   { id: 'ex-chest-fly-db', name: 'Chest Fly (Dumbbell)', muscleGroup: 'Chest', equipment: 'Dumbbell' },
   { id: 'ex-chest-dip', name: 'Chest Dip', muscleGroup: 'Chest', equipment: 'Bodyweight' },
-  { id: 'ex-dip-assisted', name: 'Chest Dip (Assisted)', muscleGroup: 'Chest', equipment: 'Machine' },
+  {
+    id: 'ex-dip-assisted', name: 'Chest Dip (Assisted)', muscleGroup: 'Chest', equipment: 'Machine',
+    demoUrl: 'https://weighttraining.guide/exercises/machine-assisted-chest-dip/',
+    instructions: [
+      'Select the counterweight, grip the dip handles, and step or kneel onto the assist pad.',
+      'Lean slightly forward and bend your elbows to lower yourself under control.',
+      'Push through the handles to return to the start while keeping the pad under control.',
+    ],
+  },
   { id: 'ex-pushup', name: 'Push Up', muscleGroup: 'Chest', equipment: 'Bodyweight' },
 
   // Back
   { id: 'ex-deadlift', name: 'Deadlift (Barbell)', muscleGroup: 'Back', equipment: 'Barbell' },
   { id: 'ex-pullup', name: 'Pull Up', muscleGroup: 'Back', equipment: 'Bodyweight' },
-  { id: 'ex-pullup-assisted', name: 'Pull Up (Assisted)', muscleGroup: 'Back', equipment: 'Machine' },
+  {
+    id: 'ex-pullup-assisted', name: 'Pull Up (Assisted)', muscleGroup: 'Back', equipment: 'Machine',
+    demoUrl: 'https://weighttraining.guide/exercises/assisted-pull-up/',
+    instructions: [
+      'Select the counterweight, grasp the overhead handles with an overhand grip, and mount the assist pad.',
+      'Drive your elbows down to pull your chin toward the handles without swinging.',
+      'Lower under control until your arms are extended, then repeat.',
+    ],
+  },
   { id: 'ex-chinup-assisted', name: 'Chin Up (Assisted)', muscleGroup: 'Back', equipment: 'Machine' },
   { id: 'ex-lat-pulldown', name: 'Lat Pulldown (Cable)', muscleGroup: 'Back', equipment: 'Cable' },
   { id: 'ex-lat-pulldown-machine', name: 'Lat Pulldown (Machine)', muscleGroup: 'Back', equipment: 'Machine' },

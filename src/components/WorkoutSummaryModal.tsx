@@ -214,7 +214,7 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
   const renderDelta = (val: number, suffix: string, pct?: number | null) => {
     if (val === 0) {
       return (
-        <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[#8f8f8f]">
+        <span className="inline-flex items-center gap-1 text-[11px] font-mono text-[var(--kilo-muted)]">
           <Minus className="w-3 h-3" /> Same
         </span>
       );
@@ -223,7 +223,7 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
     return (
       <span
         className={`inline-flex items-center gap-1 text-[11px] font-mono font-medium ${
-          positive ? 'text-[#3ecf8e]' : 'text-red-400'
+          positive ? 'text-[var(--kilo-accent)]' : 'text-[var(--kilo-danger)]'
         }`}
       >
         {positive ? <TrendingUp className="w-3 h-3" /> : <TrendingDown className="w-3 h-3" />}
@@ -237,16 +237,16 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
 
   return (
     <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-xs flex items-center justify-center p-4">
-      <div className="w-full max-w-md rounded-xl bg-[#171717] border border-[#2e2e2e] overflow-hidden shadow-2xl shadow-black/70 max-h-[92vh] flex flex-col">
+      <div className="w-full max-w-md rounded-xl bg-[var(--kilo-surface)] border border-[var(--kilo-line)] overflow-hidden shadow-2xl shadow-black/70 max-h-[92vh] flex flex-col">
         {/* Top Celebration Header */}
-        <div className="px-5 py-4 border-b border-[#2e2e2e] flex items-start justify-between gap-3 bg-[#1a1a1a]">
+        <div className="px-5 py-4 border-b border-[var(--kilo-line)] flex items-start justify-between gap-3 bg-[var(--kilo-panel)]">
           <div className="space-y-1 min-w-0">
-            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[#006239]/35 border border-[#3ecf8e]/40 text-[10px] font-mono uppercase tracking-wider text-[#3ecf8e]">
+            <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-[var(--kilo-accent-fill)]/35 border border-[var(--kilo-accent)]/40 text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-accent)]">
               {yoga ? <Sparkles className="w-3 h-3" /> : <Award className="w-3 h-3" />}
               {yoga ? `Yoga Session #${workoutNumber}` : `Workout #${workoutNumber} Complete`}
             </div>
-            <h2 className="text-base font-semibold text-[#ededed] truncate">{workout.title}</h2>
-            <div className="text-[11px] font-mono text-[#707070]">
+            <h2 className="text-base font-semibold text-[var(--kilo-text)] truncate">{workout.title}</h2>
+            <div className="text-[11px] font-mono text-[var(--kilo-dim)]">
               {new Date(workout.startedAt).toLocaleDateString('en-US', {
                 weekday: 'short',
                 month: 'short',
@@ -258,7 +258,7 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded-md text-[#707070] hover:text-[#ededed] hover:bg-[#262626] shrink-0"
+            className="p-1.5 rounded-md text-[var(--kilo-dim)] hover:text-[var(--kilo-text)] hover:bg-[var(--kilo-line-subtle)] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -270,41 +270,41 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
           <div className="grid grid-cols-2 gap-2.5">
             {yoga ? (
               <>
-                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Duration</div>
-                  <div className="text-lg font-semibold font-mono text-[#3ecf8e] mt-0.5">
+                <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-dim)]">Duration</div>
+                  <div className="text-lg font-semibold font-mono text-[var(--kilo-accent)] mt-0.5">
                     {fmtDur(workout.durationSec)}
                   </div>
                 </div>
-                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Poses</div>
-                  <div className="text-lg font-semibold font-mono text-[#ededed] mt-0.5">
+                <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-dim)]">Poses</div>
+                  <div className="text-lg font-semibold font-mono text-[var(--kilo-text)] mt-0.5">
                     {workout.exercises.length}
                   </div>
                 </div>
               </>
             ) : (
               <>
-                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Total Volume</div>
-                  <div className="text-lg font-semibold font-mono text-[#3ecf8e] mt-0.5">
+                <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-dim)]">Total Volume</div>
+                  <div className="text-lg font-semibold font-mono text-[var(--kilo-accent)] mt-0.5">
                     {effectiveVol.toLocaleString()}
-                    <span className="text-xs font-normal text-[#8f8f8f] ml-1">{weightUnit}</span>
+                    <span className="text-xs font-normal text-[var(--kilo-muted)] ml-1">{weightUnit}</span>
                   </div>
                 </div>
-                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Duration</div>
-                  <div className="text-lg font-semibold font-mono text-[#ededed] mt-0.5">
+                <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-dim)]">Duration</div>
+                  <div className="text-lg font-semibold font-mono text-[var(--kilo-text)] mt-0.5">
                     {fmtDur(workout.durationSec)}
                   </div>
                 </div>
-                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Total Sets</div>
-                  <div className="text-lg font-semibold font-mono text-[#ededed] mt-0.5">{workout.totalSets}</div>
+                <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-dim)]">Total Sets</div>
+                  <div className="text-lg font-semibold font-mono text-[var(--kilo-text)] mt-0.5">{workout.totalSets}</div>
                 </div>
-                <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3">
-                  <div className="text-[10px] font-mono uppercase tracking-wider text-[#707070]">Total Reps</div>
-                  <div className="text-lg font-semibold font-mono text-[#ededed] mt-0.5">
+                <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3">
+                  <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-dim)]">Total Reps</div>
+                  <div className="text-lg font-semibold font-mono text-[var(--kilo-text)] mt-0.5">
                     {totalReps.toLocaleString()}
                   </div>
                 </div>
@@ -314,40 +314,40 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
 
           {/* 2. Fun Volume Equivalent Card (African Elephant, School Bus, etc.) */}
           {!yoga && workout.totalVolume > 0 && (
-            <div className="rounded-lg bg-[#1c1c1c] border border-[#3ecf8e]/30 p-3.5 flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-lg bg-[#006239]/30 border border-[#3ecf8e]/35 flex items-center justify-center text-2xl shrink-0">
+            <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-accent)]/30 p-3.5 flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-lg bg-[var(--kilo-accent-fill)]/30 border border-[var(--kilo-accent)]/35 flex items-center justify-center text-2xl shrink-0">
                 {volEquiv.obj.emoji}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[#3ecf8e]">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-accent)]">
                   Heavy Lifting Milestone
                 </div>
-                <div className="text-xs text-[#ededed] mt-0.5 leading-snug">
+                <div className="text-xs text-[var(--kilo-text)] mt-0.5 leading-snug">
                   You lifted the equivalent of{' '}
-                  <span className="font-semibold font-mono text-[#3ecf8e]">
+                  <span className="font-semibold font-mono text-[var(--kilo-accent)]">
                     {volEquiv.ratio >= 10 ? Math.round(volEquiv.ratio) : volEquiv.ratio.toFixed(1)}×
                   </span>{' '}
                   <span className="font-semibold">{volEquiv.obj.label}</span>!
                 </div>
-                <div className="text-[11px] text-[#707070] mt-0.5">{volEquiv.obj.fact}</div>
+                <div className="text-[11px] text-[var(--kilo-dim)] mt-0.5">{volEquiv.obj.fact}</div>
               </div>
             </div>
           )}
 
           {yoga && (
-            <div className="rounded-lg bg-[#1c1c1c] border border-[#3ecf8e]/30 p-3.5 flex items-center gap-3.5">
-              <div className="w-12 h-12 rounded-lg bg-[#006239]/30 border border-[#3ecf8e]/35 flex items-center justify-center text-2xl shrink-0">
+            <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-accent)]/30 p-3.5 flex items-center gap-3.5">
+              <div className="w-12 h-12 rounded-lg bg-[var(--kilo-accent-fill)]/30 border border-[var(--kilo-accent)]/35 flex items-center justify-center text-2xl shrink-0">
                 🧘
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-mono uppercase tracking-wider text-[#3ecf8e]">
+                <div className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-accent)]">
                   Mindful Practice
                 </div>
-                <div className="text-xs text-[#ededed] mt-0.5 leading-snug">
-                  ~<span className="font-semibold font-mono text-[#3ecf8e]">{Math.max(12, Math.round((workout.durationSec / 60) * 12))}</span>{' '}
+                <div className="text-xs text-[var(--kilo-text)] mt-0.5 leading-snug">
+                  ~<span className="font-semibold font-mono text-[var(--kilo-accent)]">{Math.max(12, Math.round((workout.durationSec / 60) * 12))}</span>{' '}
                   deep, calm breaths completed in this session.
                 </div>
-                <div className="text-[11px] text-[#707070] mt-0.5">
+                <div className="text-[11px] text-[var(--kilo-dim)] mt-0.5">
                   Style: {workout.yogaStyle || 'Yoga & Mobility'}
                 </div>
               </div>
@@ -356,26 +356,26 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
 
           {/* 3. Comparison vs Previous Session */}
           {prevComparison && (
-            <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5 space-y-2.5">
+            <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3.5 space-y-2.5">
               <div className="flex items-center justify-between">
-                <span className="text-[10px] font-mono uppercase tracking-wider text-[#8f8f8f]">
+                <span className="text-[10px] font-mono uppercase tracking-wider text-[var(--kilo-muted)]">
                   vs {prevComparison.sameRoutine ? 'Last' : 'Previous'} ({prevComparison.prevDate})
                 </span>
-                <span className="text-[11px] text-[#707070] truncate max-w-[160px]">{prevComparison.prevTitle}</span>
+                <span className="text-[11px] text-[var(--kilo-dim)] truncate max-w-[160px]">{prevComparison.prevTitle}</span>
               </div>
-              <div className="grid grid-cols-3 gap-2 pt-1 border-t border-[#262626]">
+              <div className="grid grid-cols-3 gap-2 pt-1 border-t border-[var(--kilo-line-subtle)]">
                 {!yoga && (
                   <div>
-                    <div className="text-[10px] text-[#707070]">Volume</div>
+                    <div className="text-[10px] text-[var(--kilo-dim)]">Volume</div>
                     <div className="mt-0.5">{renderDelta(prevComparison.volDiff, ` ${weightUnit}`, prevComparison.volPct)}</div>
                   </div>
                 )}
                 <div>
-                  <div className="text-[10px] text-[#707070]">{yoga ? 'Poses' : 'Sets'}</div>
+                  <div className="text-[10px] text-[var(--kilo-dim)]">{yoga ? 'Poses' : 'Sets'}</div>
                   <div className="mt-0.5">{renderDelta(prevComparison.setDiff, '')}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] text-[#707070]">Duration</div>
+                  <div className="text-[10px] text-[var(--kilo-dim)]">Duration</div>
                   <div className="mt-0.5">{renderDelta(prevComparison.durDiffMin, 'm')}</div>
                 </div>
               </div>
@@ -383,15 +383,15 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
           )}
 
           {/* 4. Consistency & Streak Card */}
-          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5 space-y-3">
+          <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3.5 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Flame className="w-4 h-4 text-amber-400" />
+                <Flame className="w-4 h-4 text-[var(--kilo-warning)]" />
                 <div>
-                  <div className="text-xs font-semibold text-[#ededed]">
+                  <div className="text-xs font-semibold text-[var(--kilo-text)]">
                     {consistency.streak} Week Streak
                   </div>
-                  <div className="text-[11px] text-[#707070] font-mono">
+                  <div className="text-[11px] text-[var(--kilo-dim)] font-mono">
                     {consistency.thisWeekCount} this week · {consistency.thisMonthCount} this month
                   </div>
                 </div>
@@ -404,15 +404,15 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
                   <div
                     className={`w-7 h-7 rounded-md flex items-center justify-center text-[11px] font-mono border ${
                       d.done
-                        ? 'bg-[#006239] border-[#3ecf8e]/50 text-[#3ecf8e]'
+                        ? 'bg-[var(--kilo-accent-fill)] border-[var(--kilo-accent)]/50 text-[var(--kilo-accent)]'
                         : d.isToday
-                        ? 'bg-[#232323] border-[#3e3e3e] text-[#ededed]'
-                        : 'bg-[#141414] border-[#242424] text-[#606060]'
+                        ? 'bg-[var(--kilo-field)] border-[var(--kilo-outline-hover)] text-[var(--kilo-text)]'
+                        : 'bg-[var(--kilo-canvas)] border-[var(--kilo-field-alt)] text-[var(--kilo-placeholder)]'
                     }`}
                   >
                     {d.done ? <Check className="w-3.5 h-3.5" /> : d.label}
                   </div>
-                  <span className="text-[9px] font-mono text-[#606060]">{d.label}</span>
+                  <span className="text-[9px] font-mono text-[var(--kilo-placeholder)]">{d.label}</span>
                 </div>
               ))}
             </div>
@@ -421,13 +421,13 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
           {/* 5. Personal Records (PRs) */}
           {workout.prs.length > 0 && (
             <div className="rounded-lg bg-amber-500/10 border border-amber-500/25 p-3.5 space-y-1.5">
-              <div className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
+              <div className="text-xs font-semibold text-[var(--kilo-warning)] flex items-center gap-1.5">
                 <Trophy className="w-3.5 h-3.5" /> {workout.prs.length} New Personal Record{workout.prs.length > 1 ? 's' : ''}!
               </div>
               {workout.prs.slice(0, 4).map((pr, idx) => (
-                <div key={idx} className="text-xs text-[#ededed] font-mono flex items-center justify-between gap-2">
+                <div key={idx} className="text-xs text-[var(--kilo-text)] font-mono flex items-center justify-between gap-2">
                   <span className="truncate">{pr.exerciseName}</span>
-                  <span className="text-amber-300 font-semibold shrink-0">
+                  <span className="text-[var(--kilo-warning)] font-semibold shrink-0">
                     {pr.value} {weightUnit} ({pr.type.toUpperCase()})
                   </span>
                 </div>
@@ -437,17 +437,17 @@ export const WorkoutSummaryModal: React.FC<Props> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="px-5 py-3.5 border-t border-[#2e2e2e] flex items-center gap-2 bg-[#1a1a1a]">
+        <div className="px-5 py-3.5 border-t border-[var(--kilo-line)] flex items-center gap-2 bg-[var(--kilo-panel)]">
           <button
             onClick={handleCopySummary}
-            className="h-9 px-3.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-medium text-[#b4b4b4] hover:text-[#ededed] flex items-center gap-1.5 transition-colors"
+            className="h-9 px-3.5 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] text-xs font-medium text-[var(--kilo-secondary)] hover:text-[var(--kilo-text)] flex items-center gap-1.5 transition-colors"
           >
-            {copied ? <Check className="w-3.5 h-3.5 text-[#3ecf8e]" /> : <Copy className="w-3.5 h-3.5" />}
+            {copied ? <Check className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> : <Copy className="w-3.5 h-3.5" />}
             {copied ? 'Copied!' : 'Copy Summary'}
           </button>
           <button
             onClick={onClose}
-            className="flex-1 h-9 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-semibold text-[#ededed] transition-colors"
+            className="flex-1 h-9 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-xs font-semibold text-[var(--kilo-text)] transition-colors"
           >
             Done
           </button>

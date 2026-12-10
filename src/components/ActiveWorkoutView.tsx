@@ -10,6 +10,7 @@ import { ExercisePickerModal } from './ExercisePickerModal';
 import { ExerciseMedia } from './ExerciseMedia';
 import { useDialogAccessibility } from '../lib/useDialogAccessibility';
 import { PlateCalculatorModal } from './PlateCalculatorModal';
+import { captureWorkoutDuration, parseWorkoutDuration, SHORT_WORKOUT_SECONDS } from '../lib/workoutDuration';
 
 interface Props {
   workout: ActiveWorkout;
@@ -56,7 +57,12 @@ export const ActiveWorkoutView: React.FC<Props> = ({
   const [showPicker, setShowPicker] = useState(false);
   const [infoExercise, setInfoExercise] = useState<ExerciseTemplate | null>(null);
   const [showPlateCalc, setShowPlateCalc] = useState(false);
-  const [showFinishModal, setShowFinishModal] = useState(false);
+  const [finishReview, setFinishReview] = useState<ReturnType<typeof captureWorkoutDuration> | null>(null);
+  const [durationDraft, setDurationDraft] = useState<{ minutes: string; seconds: string } | null>(null);
+  const [confirmFinishDiscard, setConfirmFinishDiscard] = useState(false);
+  const showFinishModal = finishReview !== null;
+  const shortWorkout = finishReview !== null && finishReview.seconds < SHORT_WORKOUT_SECONDS;
+  const finishDuration = durationDraft ? parseWorkoutDuration(durationDraft.minutes, durationDraft.seconds) : finishReview?.seconds;
   const [updateRoutine, setUpdateRoutine] = useState(true);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const [weightDraft, setWeightDraft] = useState<{ id: string; value: string } | null>(null);
@@ -64,7 +70,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
   const finishDialog = useRef<HTMLDivElement>(null);
   const weightInputs = useRef(new Map<string, HTMLInputElement>());
   useDialogAccessibility(Boolean(infoExercise), infoDialog, () => setInfoExercise(null));
-  useDialogAccessibility(showFinishModal, finishDialog, () => setShowFinishModal(false));
+  useDialogAccessibility(showFinishModal, finishDialog, () => setFinishReview(null));
 
   const exMap = useMemo(() => new Map(allExercises.map((e) => [e.id, e])), [allExercises]);
 
@@ -220,8 +226,14 @@ export const ActiveWorkoutView: React.FC<Props> = ({
     setShowPicker(false);
   };
 
+  const openFinishReview = () => {
+    setDurationDraft(null);
+    setConfirmFinishDiscard(false);
+    setFinishReview(captureWorkoutDuration(workout.startedAt));
+  };
+
   const handleConfirmFinish = () => {
-    const endedAt = new Date().toISOString();
+    if (!finishReview || finishDuration == null || stats.doneSets === 0) return;
     const prs = computeWorkoutPRs(workout, history, allExercises);
     const completed: CompletedWorkout = {
       id: workout.id,
@@ -229,8 +241,8 @@ export const ActiveWorkoutView: React.FC<Props> = ({
       title: workout.title.trim() || 'Workout',
       notes: workout.notes,
       startedAt: workout.startedAt,
-      endedAt,
-      durationSec: elapsedSec,
+      endedAt: finishReview.endedAt,
+      durationSec: finishDuration,
       totalVolume: stats.volume,
       totalSets: stats.doneSets,
       exercises: workout.exercises.filter((e) => e.sets.some((s) => s.completed)),
@@ -240,22 +252,22 @@ export const ActiveWorkoutView: React.FC<Props> = ({
   };
 
   const renderSetBadge = (set: ActiveSet, normalIndex: number) => {
-    if (set.type === 'warmup') return <span className="text-amber-400 font-bold">W</span>;
-    if (set.type === 'failure') return <span className="text-red-400 font-bold">F</span>;
-    if (set.type === 'dropset') return <span className="text-purple-400 font-bold">D</span>;
-    return <span className="text-[#b4b4b4] font-bold">{normalIndex}</span>;
+    if (set.type === 'warmup') return <span className="text-[var(--kilo-warning)] font-bold">W</span>;
+    if (set.type === 'failure') return <span className="text-[var(--kilo-danger)] font-bold">F</span>;
+    if (set.type === 'dropset') return <span className="text-[var(--kilo-purple)] font-bold">D</span>;
+    return <span className="text-[var(--kilo-secondary)] font-bold">{normalIndex}</span>;
   };
 
   return (
-    <div className="fixed inset-0 z-40 bg-[#15171a] flex flex-col">
+    <div className="fixed inset-0 z-40 bg-[var(--kilo-workout-canvas)] flex flex-col">
       {/* Top Sticky Live Workout Bar */}
-      <header className="shrink-0 bg-[#191b1e]/95 backdrop-blur-md border-b border-[#383e46] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
+      <header className="shrink-0 bg-[var(--kilo-raised)]/95 backdrop-blur-md border-b border-[var(--kilo-workout-line)] px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))]">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
           <div className="flex items-center gap-2 min-w-0">
             <button
               onClick={onMinimize}
               title="Minimize workout"
-              className="p-2 rounded-md bg-white/5 hover:bg-white/10 text-[#b4b4b4]"
+              className="p-2 rounded-md bg-[var(--kilo-overlay)]/5 hover:bg-[var(--kilo-overlay)]/10 text-[var(--kilo-secondary)]"
             >
               <ChevronDown className="w-5 h-5" />
             </button>
@@ -263,20 +275,20 @@ export const ActiveWorkoutView: React.FC<Props> = ({
               type="text"
               value={workout.title}
               onChange={(e) => onChange({ ...workout, title: e.target.value })}
-              className="bg-transparent text-base font-bold text-[#ededed] outline-none truncate w-full focus:underline"
+              className="bg-transparent text-base font-bold text-[var(--kilo-text)] outline-none truncate w-full focus:underline"
             />
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               onClick={() => setShowPlateCalc(true)}
               title="Barbell Plate Calculator"
-              className="p-2 rounded-md bg-white/6 hover:bg-white/12 text-[#b4b4b4] hover:text-[#ededed]"
+              className="p-2 rounded-md bg-[var(--kilo-overlay)]/6 hover:bg-[var(--kilo-overlay)]/12 text-[var(--kilo-secondary)] hover:text-[var(--kilo-text)]"
             >
               <Calculator className="w-4 h-4" />
             </button>
             <button
-              onClick={() => setShowFinishModal(true)}
-              className="px-4 py-2 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-[#ededed] text-sm font-bold "
+              onClick={openFinishReview}
+              className="px-4 py-2 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-[var(--kilo-text)] text-sm font-bold "
             >
               Finish
             </button>
@@ -284,20 +296,20 @@ export const ActiveWorkoutView: React.FC<Props> = ({
         </div>
 
         {/* Live Metrics Strip */}
-        <div className="max-w-3xl mx-auto grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-[#262626] text-center">
+        <div className="max-w-3xl mx-auto grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-[var(--kilo-line-subtle)] text-center">
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#707070]">Duration</div>
-            <div className="text-sm font-bold text-[#3ecf8e] font-mono mt-0.5">{formatDuration(elapsedSec)}</div>
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--kilo-dim)]">Duration</div>
+            <div className="text-sm font-bold text-[var(--kilo-accent)] font-mono mt-0.5">{formatDuration(elapsedSec)}</div>
           </div>
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#707070]">Volume</div>
-            <div className="text-sm font-bold text-[#ededed] mt-0.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--kilo-dim)]">Volume</div>
+            <div className="text-sm font-bold text-[var(--kilo-text)] mt-0.5">
               {stats.volume.toLocaleString()} {weightUnit}
             </div>
           </div>
           <div>
-            <div className="text-[10px] font-bold uppercase tracking-wider text-[#707070]">Sets</div>
-            <div className="text-sm font-bold text-emerald-400 mt-0.5">
+            <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--kilo-dim)]">Sets</div>
+            <div className="text-sm font-bold text-[var(--kilo-accent)] mt-0.5">
               {stats.doneSets} / {stats.totalSets}
             </div>
           </div>
@@ -306,38 +318,38 @@ export const ActiveWorkoutView: React.FC<Props> = ({
 
       {/* Auto Rest Timer Floating Banner */}
       {restRemaining > 0 && (
-        <div className="shrink-0 bg-[#3ecf8e]/12 border-b border-[#3ecf8e]/35 px-4 py-2.5">
+        <div className="shrink-0 bg-[var(--kilo-accent)]/12 border-b border-[var(--kilo-accent)]/35 px-4 py-2.5">
           <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Timer className="w-4 h-4 text-[#3ecf8e] animate-pulse" />
-              <span className="text-xs font-semibold text-[#3ecf8e]">Rest Timer</span>
-              <span className="text-base font-semibold font-mono text-[#ededed]">{formatDuration(restRemaining)}</span>
+              <Timer className="w-4 h-4 text-[var(--kilo-accent)] animate-pulse" />
+              <span className="text-xs font-semibold text-[var(--kilo-accent)]">Rest Timer</span>
+              <span className="text-base font-semibold font-mono text-[var(--kilo-text)]">{formatDuration(restRemaining)}</span>
             </div>
             <div className="flex items-center gap-1.5">
               <button
                 onClick={() => setRestRemaining((r) => Math.max(0, r - 15))}
-                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-[#ededed]"
+                className="px-2.5 py-1 rounded-lg bg-[var(--kilo-overlay)]/10 hover:bg-[var(--kilo-overlay)]/20 text-xs font-bold text-[var(--kilo-text)]"
               >
                 -15s
               </button>
               <button
                 onClick={() => setRestRemaining((r) => r + 15)}
-                className="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-bold text-[#ededed]"
+                className="px-2.5 py-1 rounded-lg bg-[var(--kilo-overlay)]/10 hover:bg-[var(--kilo-overlay)]/20 text-xs font-bold text-[var(--kilo-text)]"
               >
                 +15s
               </button>
               <button
                 onClick={() => setRestRemaining(0)}
-                className="px-2.5 py-1 rounded-lg bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-bold text-[#ededed] flex items-center gap-1"
+                className="px-2.5 py-1 rounded-lg bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-xs font-bold text-[var(--kilo-text)] flex items-center gap-1"
               >
                 <SkipForward className="w-3.5 h-3.5" /> Skip
               </button>
             </div>
           </div>
           {restTotal > 0 && (
-            <div className="max-w-3xl mx-auto mt-2 h-1 rounded-full bg-white/10 overflow-hidden">
+            <div className="max-w-3xl mx-auto mt-2 h-1 rounded-full bg-[var(--kilo-overlay)]/10 overflow-hidden">
               <div
-                className="h-full bg-[#006239] transition-all duration-1000"
+                className="h-full bg-[var(--kilo-accent-fill)] transition-all duration-1000"
                 style={{ width: `${Math.min(100, (restRemaining / restTotal) * 100)}%` }}
               />
             </div>
@@ -349,8 +361,8 @@ export const ActiveWorkoutView: React.FC<Props> = ({
       <main className="flex-1 overflow-y-auto px-4 py-5">
         <div className="max-w-3xl mx-auto space-y-5 pb-20">
           {workout.exercises.length === 0 && (
-            <div className="rounded-lg border border-dashed border-[#383838] bg-[#1c1c1c]/60 p-10 text-center">
-              <p className="text-sm text-[#8f8f8f]">No exercises yet. Tap below to start logging!</p>
+            <div className="rounded-lg border border-dashed border-[var(--kilo-outline)] bg-[var(--kilo-card)]/60 p-10 text-center">
+              <p className="text-sm text-[var(--kilo-muted)]">No exercises yet. Tap below to start logging!</p>
             </div>
           )}
 
@@ -359,7 +371,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
             let normalCounter = 0;
 
             return (
-              <div key={ex.id} className="rounded-lg bg-[#23262b] border border-[#383e46] overflow-hidden">
+              <div key={ex.id} className="rounded-lg bg-[var(--kilo-workout-card)] border border-[var(--kilo-workout-line)] overflow-hidden">
                 <div className="px-4 pt-4 pb-2 flex items-start justify-between gap-2">
                   <div className="flex items-start gap-3 min-w-0">
                     {tmpl && (
@@ -375,29 +387,29 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                     <div className="min-w-0">
                       <button
                         onClick={() => tmpl && setInfoExercise(tmpl)}
-                        className="text-left text-sm sm:text-base font-bold text-[#3ecf8e] hover:underline truncate block max-w-full"
+                        className="text-left text-sm sm:text-base font-bold text-[var(--kilo-accent)] hover:underline truncate block max-w-full"
                       >
                         {tmpl?.name || ex.exerciseTemplateId}
                       </button>
                     <div className="flex items-center gap-3 mt-1">
-                      <span className="text-xs text-[#707070]">{tmpl?.muscleGroup}</span>
-                      <label className="flex items-center gap-1 text-xs text-[#8f8f8f] cursor-pointer">
-                        <Clock className="w-3.5 h-3.5 text-[#3ecf8e]" />
+                      <span className="text-xs text-[var(--kilo-dim)]">{tmpl?.muscleGroup}</span>
+                      <label className="flex items-center gap-1 text-xs text-[var(--kilo-muted)] cursor-pointer">
+                        <Clock className="w-3.5 h-3.5 text-[var(--kilo-accent)]" />
                         <span>Rest:</span>
                         <select
                           value={ex.restSeconds}
                           onChange={(e) =>
                             updateExercise(ex.id, (c) => ({ ...c, restSeconds: Number(e.target.value) }))
                           }
-                          className="bg-transparent text-[#3ecf8e] font-semibold outline-none cursor-pointer"
+                          className="bg-transparent text-[var(--kilo-accent)] font-semibold outline-none cursor-pointer"
                         >
-                          <option className="bg-[#1c1c1c]" value={0}>OFF</option>
-                          <option className="bg-[#1c1c1c]" value={30}>30s</option>
-                          <option className="bg-[#1c1c1c]" value={60}>1:00</option>
-                          <option className="bg-[#1c1c1c]" value={90}>1:30</option>
-                          <option className="bg-[#1c1c1c]" value={120}>2:00</option>
-                          <option className="bg-[#1c1c1c]" value={150}>2:30</option>
-                          <option className="bg-[#1c1c1c]" value={180}>3:00</option>
+                          <option className="bg-[var(--kilo-card)]" value={0}>OFF</option>
+                          <option className="bg-[var(--kilo-card)]" value={30}>30s</option>
+                          <option className="bg-[var(--kilo-card)]" value={60}>1:00</option>
+                          <option className="bg-[var(--kilo-card)]" value={90}>1:30</option>
+                          <option className="bg-[var(--kilo-card)]" value={120}>2:00</option>
+                          <option className="bg-[var(--kilo-card)]" value={150}>2:30</option>
+                          <option className="bg-[var(--kilo-card)]" value={180}>3:00</option>
                         </select>
                       </label>
                     </div>
@@ -411,7 +423,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                       })
                     }
                     title="Remove exercise"
-                    className="p-1.5 rounded-lg text-[#707070] hover:text-red-400 hover:bg-red-500/10"
+                    className="p-1.5 rounded-lg text-[var(--kilo-dim)] hover:text-[var(--kilo-danger)] hover:bg-red-500/10"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -424,13 +436,13 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                     value={ex.notes}
                     onChange={(e) => updateExercise(ex.id, (c) => ({ ...c, notes: e.target.value }))}
                     placeholder="Add exercise notes..."
-                    className="w-full text-xs text-[#b4b4b4] placeholder-gray-600 bg-transparent outline-none"
+                    className="w-full text-xs text-[var(--kilo-secondary)] placeholder-gray-600 bg-transparent outline-none"
                   />
                 </div>
 
                 {/* Sets Table */}
                 <div className="px-3 pb-3">
-                  <div className="grid grid-cols-[36px_minmax(0,1fr)_64px_56px_40px_28px] sm:grid-cols-[44px_minmax(0,1fr)_76px_68px_46px_32px] gap-1.5 sm:gap-2 px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[#707070] text-center">
+                  <div className="grid grid-cols-[36px_minmax(0,1fr)_64px_56px_40px_28px] sm:grid-cols-[44px_minmax(0,1fr)_76px_68px_46px_32px] gap-1.5 sm:gap-2 px-1 pb-1.5 text-[10px] font-bold uppercase tracking-wider text-[var(--kilo-dim)] text-center">
                     <div>SET</div>
                     <div className="text-left pl-1">PREVIOUS</div>
                     <div>{weightUnit.toUpperCase()}</div>
@@ -446,18 +458,18 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                         <div
                           key={s.id}
                           className={`grid grid-cols-[36px_minmax(0,1fr)_64px_56px_40px_28px] sm:grid-cols-[44px_minmax(0,1fr)_76px_68px_46px_32px] gap-1.5 sm:gap-2 items-center px-1 py-1.5 rounded-md transition-colors ${
-                            s.completed ? 'bg-emerald-500/12' : 'bg-white/[0.02]'
+                            s.completed ? 'bg-emerald-500/12' : 'bg-[var(--kilo-overlay)]/[0.02]'
                           }`}
                         >
                           <button
                             onClick={() => cycleSetType(ex.id, s.id)}
                             title="Tap to cycle: Normal / Warmup (W) / Failure (F) / Drop (D)"
-                            className="h-8 rounded-lg bg-white/5 hover:bg-white/10 text-xs flex items-center justify-center"
+                            className="h-8 rounded-lg bg-[var(--kilo-overlay)]/5 hover:bg-[var(--kilo-overlay)]/10 text-xs flex items-center justify-center"
                           >
                             {renderSetBadge(s, normalCounter)}
                           </button>
 
-                          <div className="text-xs text-[#707070] pl-1 truncate">
+                          <div className="text-xs text-[var(--kilo-dim)] pl-1 truncate">
                             {s.previousWeight != null && s.previousReps != null
                               ? `${s.previousWeight}${weightUnit} × ${s.previousReps}`
                               : '—'}
@@ -488,7 +500,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                               }));
                             }}
                             onBlur={() => setWeightDraft(null)}
-                            className="h-9 w-full rounded-lg bg-[#121212] border border-[#2e2e2e] text-center text-sm font-bold text-[#ededed] focus:border-[#3ecf8e] outline-none"
+                            className="h-9 w-full rounded-lg bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-center text-sm font-bold text-[var(--kilo-text)] focus:border-[var(--kilo-accent)] outline-none"
                           />
 
                           <input
@@ -506,15 +518,15 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                                 ),
                               }))
                             }
-                            className="h-9 w-full rounded-lg bg-[#121212] border border-[#2e2e2e] text-center text-sm font-bold text-[#ededed] focus:border-[#3ecf8e] outline-none"
+                            className="h-9 w-full rounded-lg bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-center text-sm font-bold text-[var(--kilo-text)] focus:border-[var(--kilo-accent)] outline-none"
                           />
 
                           <button
                             onClick={() => toggleSetComplete(ex, s.id)}
                             className={`h-9 w-full rounded-lg flex items-center justify-center transition-all ${
                               s.completed
-                                ? 'bg-emerald-500 text-[#ededed] '
-                                : 'bg-white/8 text-[#8f8f8f] hover:bg-white/15'
+                                ? 'bg-emerald-500 text-[var(--kilo-text)] '
+                                : 'bg-[var(--kilo-overlay)]/8 text-[var(--kilo-muted)] hover:bg-[var(--kilo-overlay)]/15'
                             }`}
                           >
                             <Check className="w-4 h-4 stroke-[3]" />
@@ -522,7 +534,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
 
                           <button
                             onClick={() => removeSet(ex.id, s.id)}
-                            className="h-8 w-8 rounded-lg flex items-center justify-center text-gray-600 hover:text-red-400"
+                            className="h-8 w-8 rounded-lg flex items-center justify-center text-gray-600 hover:text-[var(--kilo-danger)]"
                           >
                             <X className="w-3.5 h-3.5" />
                           </button>
@@ -534,14 +546,14 @@ export const ActiveWorkoutView: React.FC<Props> = ({
                   <div className="flex gap-2 mt-2.5">
                     <button
                       onClick={() => addSet(ex.id)}
-                      className="flex-1 h-9 rounded-md bg-white/5 hover:bg-white/10 text-xs font-bold text-[#b4b4b4] flex items-center justify-center gap-1.5"
+                      className="flex-1 h-9 rounded-md bg-[var(--kilo-overlay)]/5 hover:bg-[var(--kilo-overlay)]/10 text-xs font-bold text-[var(--kilo-secondary)] flex items-center justify-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" /> Add Set
                     </button>
                     <button
                       onClick={() => addWarmupSets(ex.id)}
                       title="Auto-generate 50% / 70% / 85% warm-up ramp sets"
-                      className="px-3 h-9 rounded-md bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-bold text-amber-400 flex items-center justify-center gap-1"
+                      className="px-3 h-9 rounded-md bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-bold text-[var(--kilo-warning)] flex items-center justify-center gap-1"
                     >
                       <Flame className="w-3.5 h-3.5" /> Warm-up
                     </button>
@@ -554,7 +566,7 @@ export const ActiveWorkoutView: React.FC<Props> = ({
           {/* Bottom Actions */}
           <button
             onClick={() => setShowPicker(true)}
-            className="w-full h-12 rounded-lg bg-[#1c1c1c] hover:bg-[#232323] border border-[#3ecf8e]/35 text-[#3ecf8e] font-bold text-sm flex items-center justify-center gap-2"
+            className="w-full h-12 rounded-lg bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-accent)]/35 text-[var(--kilo-accent)] font-bold text-sm flex items-center justify-center gap-2"
           >
             <Plus className="w-4 h-4" /> Add Exercise
           </button>
@@ -570,8 +582,8 @@ export const ActiveWorkoutView: React.FC<Props> = ({
             }}
             className={`w-full h-11 rounded-lg font-bold text-sm transition-colors ${
               confirmDiscard
-                ? 'bg-red-600 text-[#ededed]'
-                : 'bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20'
+                ? 'bg-red-600 text-[var(--kilo-text)]'
+                : 'bg-red-500/10 hover:bg-red-500/20 text-[var(--kilo-danger)] border border-red-500/20'
             }`}
           >
             {confirmDiscard ? 'Tap again to Discard Workout' : 'Discard Workout'}
@@ -591,23 +603,23 @@ export const ActiveWorkoutView: React.FC<Props> = ({
       {/* Mid-Workout Movement Demo & Instructions Modal */}
       {infoExercise && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div ref={infoDialog} role="dialog" aria-modal="true" aria-labelledby="workout-exercise-guide-title" tabIndex={-1} className="w-full max-w-md rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
+          <div ref={infoDialog} role="dialog" aria-modal="true" aria-labelledby="workout-exercise-guide-title" tabIndex={-1} className="w-full max-w-md rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-5 space-y-4 max-h-[85vh] overflow-y-auto overscroll-contain">
             <div className="flex items-start justify-between">
               <div>
-                <h2 id="workout-exercise-guide-title" className="text-base font-bold text-[#ededed]">{infoExercise.name}</h2>
-                <p className="text-xs text-[#8f8f8f] mt-0.5">
+                <h2 id="workout-exercise-guide-title" className="text-base font-bold text-[var(--kilo-text)]">{infoExercise.name}</h2>
+                <p className="text-xs text-[var(--kilo-muted)] mt-0.5">
                   {infoExercise.muscleGroup} · {infoExercise.equipment}
                 </p>
               </div>
-              <button aria-label="Close exercise guide" onClick={() => setInfoExercise(null)} className="text-[#8f8f8f] hover:text-[#ededed]">
+              <button aria-label="Close exercise guide" onClick={() => setInfoExercise(null)} className="text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]">
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <ExerciseMedia images={infoExercise.images} name={infoExercise.name} size="hero" />
+            <ExerciseMedia images={infoExercise.images} demoUrl={infoExercise.demoUrl} name={infoExercise.name} size="hero" />
             {infoExercise.instructions && infoExercise.instructions.length > 0 && (
-              <div className="rounded-md bg-[#121212] p-3.5 border border-[#262626] space-y-1.5">
-                <div className="text-[10px] font-bold uppercase text-[#8f8f8f]">Form Guide</div>
-                <ol className="text-xs text-[#b4b4b4] space-y-1.5 list-decimal list-inside leading-relaxed">
+              <div className="rounded-md bg-[var(--kilo-canvas)] p-3.5 border border-[var(--kilo-line-subtle)] space-y-1.5">
+                <div className="text-[10px] font-bold uppercase text-[var(--kilo-muted)]">Form Guide</div>
+                <ol className="text-xs text-[var(--kilo-secondary)] space-y-1.5 list-decimal list-inside leading-relaxed">
                   {infoExercise.instructions.map((step, i) => (
                     <li key={i}>{step}</li>
                   ))}
@@ -623,40 +635,68 @@ export const ActiveWorkoutView: React.FC<Props> = ({
       )}
 
       {/* Finish Workout Summary Modal */}
-      {showFinishModal && (
+      {finishReview && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-          <div ref={finishDialog} role="dialog" aria-modal="true" aria-labelledby="finish-workout-title" tabIndex={-1} className="w-full max-w-md rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-6 space-y-5 shadow-xl shadow-black/60 max-h-[90vh] overflow-y-auto overscroll-contain">
+          <div ref={finishDialog} role="dialog" aria-modal="true" aria-labelledby="finish-workout-title" tabIndex={-1} className="w-full max-w-md rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-6 space-y-5 shadow-xl shadow-black/60 max-h-[90vh] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between">
-              <h2 id="finish-workout-title" className="text-lg font-bold text-[#ededed]">Finish Workout</h2>
-              <button aria-label="Close workout summary" onClick={() => setShowFinishModal(false)} className="text-[#8f8f8f] hover:text-[#ededed]">
+              <h2 id="finish-workout-title" className="text-lg font-bold text-[var(--kilo-text)]">Finish Workout</h2>
+              <button aria-label="Close workout summary" onClick={() => setFinishReview(null)} className="text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="grid grid-cols-3 gap-2.5 text-center">
-              <div className="rounded-md bg-[#121212] p-3 border border-[#262626]">
-                <div className="text-[10px] font-bold text-[#707070] uppercase">Duration</div>
-                <div className="text-sm font-bold text-[#3ecf8e] mt-1">{formatDuration(elapsedSec)}</div>
+              <div className="rounded-md bg-[var(--kilo-canvas)] p-3 border border-[var(--kilo-line-subtle)]">
+                <div className="text-[10px] font-bold text-[var(--kilo-dim)] uppercase">Duration</div>
+                <div className="text-sm font-bold text-[var(--kilo-accent)] mt-1">{formatDuration(finishDuration ?? finishReview.seconds)}</div>
               </div>
-              <div className="rounded-md bg-[#121212] p-3 border border-[#262626]">
-                <div className="text-[10px] font-bold text-[#707070] uppercase">Volume</div>
-                <div className="text-sm font-bold text-[#ededed] mt-1">
+              <div className="rounded-md bg-[var(--kilo-canvas)] p-3 border border-[var(--kilo-line-subtle)]">
+                <div className="text-[10px] font-bold text-[var(--kilo-dim)] uppercase">Volume</div>
+                <div className="text-sm font-bold text-[var(--kilo-text)] mt-1">
                   {stats.volume.toLocaleString()} {weightUnit}
                 </div>
               </div>
-              <div className="rounded-md bg-[#121212] p-3 border border-[#262626]">
-                <div className="text-[10px] font-bold text-[#707070] uppercase">Sets</div>
-                <div className="text-sm font-bold text-emerald-400 mt-1">{stats.doneSets}</div>
+              <div className="rounded-md bg-[var(--kilo-canvas)] p-3 border border-[var(--kilo-line-subtle)]">
+                <div className="text-[10px] font-bold text-[var(--kilo-dim)] uppercase">Sets</div>
+                <div className="text-sm font-bold text-[var(--kilo-accent)] mt-1">{stats.doneSets}</div>
               </div>
             </div>
 
+            {shortWorkout && (
+              <section className="space-y-3 rounded-md border border-amber-500/35 bg-amber-500/10 p-3">
+                <h3 className="text-sm font-bold text-[var(--kilo-warning)]">Is this workout duration correct?</h3>
+                <p className="text-xs text-[var(--kilo-text-alt)]">Recorded duration is {formatDuration(finishReview.seconds)}. Sessions under 5 minutes need confirmation.</p>
+                {durationDraft ? (
+                  <div className="space-y-2">
+                    <div className="grid grid-cols-2 gap-2">
+                      {(['minutes', 'seconds'] as const).map((unit) => (
+                        <label key={unit} className="text-xs capitalize text-[var(--kilo-text-alt)]">
+                          {unit}
+                          <input inputMode="numeric" value={durationDraft[unit]} maxLength={unit === 'seconds' ? 2 : 8}
+                            onChange={(event) => setDurationDraft({ ...durationDraft, [unit]: event.target.value.replace(/\D/g, '') })}
+                            className="mt-1 block w-full rounded-md border border-[var(--kilo-workout-line)] bg-[var(--kilo-canvas)] p-2 text-[var(--kilo-text)]" />
+                        </label>
+                      ))}
+                    </div>
+                    {finishDuration == null && <p role="status" className="text-xs text-[var(--kilo-warning)]">Enter a positive duration with seconds from 0 to 59.</p>}
+                    <button type="button" onClick={() => setDurationDraft(null)} className="text-xs font-semibold text-[var(--kilo-accent-bright)]">Use recorded duration</button>
+                  </div>
+                ) : (
+                  <button type="button" onClick={() => setDurationDraft({
+                    minutes: String(Math.floor(finishReview.seconds / 60)),
+                    seconds: String(finishReview.seconds % 60),
+                  })} className="text-xs font-semibold text-[var(--kilo-accent-bright)]">Adjust duration</button>
+                )}
+              </section>
+            )}
+
             {previewPRs.length > 0 && (
               <div className="rounded-md bg-amber-500/10 border border-amber-500/25 p-3.5 space-y-1.5">
-                <div className="text-xs font-bold text-amber-400 flex items-center gap-1.5">
+                <div className="text-xs font-bold text-[var(--kilo-warning)] flex items-center gap-1.5">
                   <Trophy className="w-4 h-4" /> New Personal Records ({previewPRs.length})
                 </div>
                 {previewPRs.slice(0, 4).map((pr, i) => (
-                  <div key={i} className="text-xs text-amber-100">
+                  <div key={i} className="text-xs text-[var(--kilo-warning-soft)]">
                     • {pr.exerciseName}: <span className="font-bold">{pr.value} {weightUnit}</span> ({pr.type.toUpperCase()})
                   </div>
                 ))}
@@ -664,50 +704,61 @@ export const ActiveWorkoutView: React.FC<Props> = ({
             )}
 
             <div>
-              <label htmlFor="finish-workout-notes" className="block text-xs font-semibold text-[#8f8f8f] mb-1.5">Workout Notes</label>
+              <label htmlFor="finish-workout-notes" className="block text-xs font-semibold text-[var(--kilo-muted)] mb-1.5">Workout Notes</label>
               <textarea
                 id="finish-workout-notes"
                 rows={2}
                 value={workout.notes}
                 onChange={(e) => onChange({ ...workout, notes: e.target.value })}
                 placeholder="How did the session feel?"
-                className="w-full p-3 rounded-md bg-[#121212] border border-[#2e2e2e] text-sm text-[#ededed] outline-none focus:border-[#3ecf8e]"
+                className="w-full p-3 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] text-sm text-[var(--kilo-text)] outline-none focus:border-[var(--kilo-accent)]"
               />
             </div>
 
             {routineAdditions.length > 0 && (
-              <label className="flex items-center gap-2.5 text-xs text-[#b4b4b4] cursor-pointer select-none">
+              <label className="flex items-center gap-2.5 text-xs text-[var(--kilo-secondary)] cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={updateRoutine}
                   onChange={(e) => setUpdateRoutine(e.target.checked)}
-                  className="w-4 h-4 accent-[#3ecf8e] rounded"
+                  className="w-4 h-4 accent-[var(--kilo-accent)] rounded"
                 />
                 Add new exercises from this workout to the routine
               </label>
             )}
             {routineAdditions.length > 0 && updateRoutine && (
-              <div className="rounded-md bg-[#121212] border border-[#262626] p-3 text-xs text-[#b4b4b4]">
-                <p className="font-semibold text-[#ededed]">{routineAdditions.length} new exercise{routineAdditions.length === 1 ? '' : 's'} will be added</p>
-                <p className="mt-1 break-words text-[#3ecf8e]">{routineAdditions.join(' · ')}</p>
+              <div className="rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line-subtle)] p-3 text-xs text-[var(--kilo-secondary)]">
+                <p className="font-semibold text-[var(--kilo-text)]">{routineAdditions.length} new exercise{routineAdditions.length === 1 ? '' : 's'} will be added</p>
+                <p className="mt-1 break-words text-[var(--kilo-accent)]">{routineAdditions.join(' · ')}</p>
               </div>
             )}
 
             <div className="flex gap-2.5 pt-1">
               <button
-                onClick={() => setShowFinishModal(false)}
-                className="flex-1 h-11 rounded-md bg-white/6 hover:bg-white/10 text-sm font-semibold text-[#b4b4b4]"
+                onClick={() => setFinishReview(null)}
+                className="flex-1 h-11 rounded-md bg-[var(--kilo-overlay)]/6 hover:bg-[var(--kilo-overlay)]/10 text-sm font-semibold text-[var(--kilo-secondary)]"
               >
                 Resume
               </button>
               <button
                 onClick={handleConfirmFinish}
-                disabled={stats.doneSets === 0}
-                className="flex-1 h-11 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 disabled:opacity-40 text-sm font-bold text-[#ededed]"
+                disabled={stats.doneSets === 0 || finishDuration == null || confirmFinishDiscard}
+                className="flex-1 h-11 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 disabled:opacity-40 text-sm font-bold text-[var(--kilo-text)]"
               >
-                Save Workout
+                {shortWorkout && !durationDraft ? 'Use Duration & Save' : 'Save Workout'}
               </button>
             </div>
+            {shortWorkout && (
+              <div className="flex flex-wrap justify-between gap-2 text-xs">
+                <button type="button" onClick={() => confirmFinishDiscard ? onDiscard() : setConfirmFinishDiscard(true)} className="font-semibold text-[var(--kilo-danger)]">
+                  {confirmFinishDiscard ? 'Confirm discard workout' : 'Discard Workout'}
+                </button>
+                {confirmFinishDiscard && (
+                  <button type="button" onClick={() => setConfirmFinishDiscard(false)} className="text-[var(--kilo-secondary)]">Keep workout</button>
+                )}
+              </div>
+            )}
+            {stats.doneSets === 0 && <p className="text-xs text-[var(--kilo-secondary)]">Complete at least one set to save this workout.</p>}
           </div>
         </div>
       )}

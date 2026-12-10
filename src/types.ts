@@ -53,6 +53,7 @@ export interface ExerciseTemplate {
   isCustom?: boolean;
   notes?: string;
   images?: string[];
+  demoUrl?: string;
   instructions?: string[];
   level?: string;
 }

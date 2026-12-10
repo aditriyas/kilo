@@ -15,6 +15,7 @@ function prefersReducedMotion() {
 
 interface Props {
   images?: string[];
+  demoUrl?: string;
   name: string;
   size?: 'thumb' | 'hero';
 }
@@ -23,7 +24,7 @@ export function ExerciseMedia(props: Props) {
   return <ExerciseMediaPreview key={JSON.stringify(props.images)} {...props} />;
 }
 
-function ExerciseMediaPreview({ images, name, size = 'hero' }: Props) {
+function ExerciseMediaPreview({ images, demoUrl, name, size = 'hero' }: Props) {
   const [frame, setFrame] = useState(0);
   const [paused, setPaused] = useState(false);
   const reducedMotion = useSyncExternalStore(subscribeToMotionPreference, prefersReducedMotion);
@@ -43,22 +44,25 @@ function ExerciseMediaPreview({ images, name, size = 'hero' }: Props) {
   if (!images || images.length === 0 || failed) {
     if (size === 'thumb') {
       return (
-        <div className="w-11 h-11 rounded-md bg-white/5 border border-[#2e2e2e] flex items-center justify-center shrink-0 text-[#707070]">
+        <div className="w-11 h-11 rounded-md bg-[var(--kilo-overlay)]/5 border border-[var(--kilo-line)] flex items-center justify-center shrink-0 text-[var(--kilo-dim)]">
           <Dumbbell aria-hidden="true" className="w-5 h-5" />
         </div>
       );
     }
     return (
-      <div className="w-full h-44 rounded-md bg-[#121212] border border-[#2e2e2e] flex flex-col items-center justify-center text-gray-600 gap-2">
-        <Dumbbell aria-hidden="true" className="w-8 h-8" />
-        <span className="text-xs">No demonstration preview</span>
+      <div className="w-full rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-workout-line)] p-4 text-center text-[var(--kilo-secondary)]">
+        {demoUrl ? (
+          <a href={demoUrl} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--kilo-accent-bright)] hover:underline">
+            <Play aria-hidden="true" className="h-4 w-4" /> Watch demonstration (opens in a new tab)
+          </a>
+        ) : <span className="text-sm">{failed ? 'Demonstration image could not load' : 'Demonstration unavailable for this exercise'}</span>}
       </div>
     );
   }
 
   if (size === 'thumb') {
     return (
-      <div className="w-11 h-11 rounded-md bg-[#121212] border border-[#2e2e2e] overflow-hidden shrink-0">
+      <div className="w-11 h-11 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] overflow-hidden shrink-0">
         <img
           src={images[0]}
           alt=""
@@ -73,7 +77,7 @@ function ExerciseMediaPreview({ images, name, size = 'hero' }: Props) {
   }
 
   return (
-    <div className="relative w-full h-56 sm:h-64 rounded-md bg-[#121212] border border-[#2e2e2e] overflow-hidden group">
+    <div className="relative w-full h-56 sm:h-64 rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line)] overflow-hidden group">
       <img
         src={images[frame] || images[0]}
         alt={hasMulti ? `${name}, ${frame === 0 ? 'start' : 'end'} position` : name}
@@ -84,14 +88,14 @@ function ExerciseMediaPreview({ images, name, size = 'hero' }: Props) {
       />
       {hasMulti && (
         <div className="absolute bottom-2.5 right-2.5 flex items-center gap-1.5">
-          <span className="px-2 py-0.5 rounded-md bg-black/70 backdrop-blur text-[10px] font-bold text-[#ededed] border border-[#2e2e2e]">
+          <span className="px-2 py-0.5 rounded-md bg-black/70 backdrop-blur text-[10px] font-bold text-white border border-[var(--kilo-line)]">
             {frame === 0 ? 'START' : 'END'}
           </span>
           {!playing && (
             <button
               type="button"
               onClick={() => setFrame((current) => (current + 1) % images.length)}
-              className="px-2 py-1.5 rounded-lg bg-black/70 hover:bg-black/90 text-xs text-[#ededed] border border-[#2e2e2e]"
+              className="px-2 py-1.5 rounded-lg bg-black/70 hover:bg-black/90 text-xs text-white border border-[var(--kilo-line)]"
             >
               Next position
             </button>
@@ -101,7 +105,7 @@ function ExerciseMediaPreview({ images, name, size = 'hero' }: Props) {
               type="button"
               onClick={() => setPaused((current) => !current)}
               aria-label={playing ? 'Pause movement demonstration' : 'Play movement demonstration'}
-              className="p-1.5 rounded-lg bg-black/70 hover:bg-black/90 text-[#ededed] border border-[#2e2e2e]"
+              className="p-1.5 rounded-lg bg-black/70 hover:bg-black/90 text-white border border-[var(--kilo-line)]"
             >
               {playing ? <Pause aria-hidden="true" className="w-3.5 h-3.5" /> : <Play aria-hidden="true" className="w-3.5 h-3.5" />}
             </button>

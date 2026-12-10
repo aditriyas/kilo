@@ -42,6 +42,7 @@ import { RoutineEditorModal } from './components/RoutineEditorModal';
 import { AuthModal } from './components/AuthModal';
 import { SEED_YOGA_FOLDERS, SEED_YOGA_ROUTINES, isYogaSession } from './data/yoga';
 import { CATALOG_NAMES } from './data/exerciseCatalogNames';
+import { useThemePreference } from './lib/theme';
 
 type Tab = 'workout' | 'history' | 'exercises' | 'profile';
 
@@ -75,6 +76,7 @@ interface CloudUser {
 }
 
 export default function App() {
+  const { preference: themePreference, setPreference: setThemePreference } = useThemePreference();
   const [guestMode, setGuestMode] = useState<boolean>(() => {
     try {
       return sessionStorage.getItem('kilo_guest_mode') === '1';
@@ -635,9 +637,9 @@ export default function App() {
   // Auth Gate: require login before showing any routines, presets, or workout data
   if (supabase && !authReady) {
     return (
-      <div className="min-h-screen bg-[#121212] text-[#ededed] flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen bg-[var(--kilo-canvas)] text-[var(--kilo-text)] flex flex-col items-center justify-center gap-3">
         <img src="/icon.svg" alt="Kilo" className="w-9 h-9 rounded-md" />
-        <div className="text-xs font-mono text-[#707070] animate-pulse">Loading Kilo...</div>
+        <div className="text-xs font-mono text-[var(--kilo-dim)] animate-pulse">Loading Kilo...</div>
       </div>
     );
   }
@@ -654,13 +656,13 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#121212] text-[#ededed] flex flex-col md:flex-row">
+    <div className="min-h-screen bg-[var(--kilo-canvas)] text-[var(--kilo-text)] flex flex-col md:flex-row">
       {/* Desktop Sidebar (Supabase Studio style) */}
-      <aside className="hidden md:flex md:w-56 md:flex-col md:fixed md:inset-y-0 bg-[#171717] border-r border-[#2e2e2e] px-3 py-4 justify-between">
+      <aside className="hidden md:flex md:w-56 md:flex-col md:fixed md:inset-y-0 bg-[var(--kilo-surface)] border-r border-[var(--kilo-line)] px-3 py-4 justify-between">
         <div className="space-y-6">
           <div className="flex items-center gap-2.5 px-2">
             <img src="/icon.svg" alt="Kilo" className="w-7 h-7 rounded-md" />
-            <span className="text-sm font-semibold tracking-tight text-[#ededed]">Kilo</span>
+            <span className="text-sm font-semibold tracking-tight text-[var(--kilo-text)]">Kilo</span>
           </div>
 
           <nav className="space-y-0.5">
@@ -670,11 +672,11 @@ export default function App() {
                 onClick={() => navigate(item.id)}
                 className={`w-full flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] font-medium transition-colors ${
                   tab === item.id
-                    ? 'bg-[#232323] text-[#ededed] border border-[#2e2e2e]'
-                    : 'text-[#8f8f8f] hover:bg-[#1f1f1f] hover:text-[#ededed] border border-transparent'
+                    ? 'bg-[var(--kilo-field)] text-[var(--kilo-text)] border border-[var(--kilo-line)]'
+                    : 'text-[var(--kilo-muted)] hover:bg-[var(--kilo-field)] hover:text-[var(--kilo-text)] border border-transparent'
                 }`}
               >
-                <span className={tab === item.id ? 'text-[#3ecf8e]' : 'text-[#707070]'}>{item.icon}</span>
+                <span className={tab === item.id ? 'text-[var(--kilo-accent)]' : 'text-[var(--kilo-dim)]'}>{item.icon}</span>
                 <span>{item.label}</span>
               </button>
             ))}
@@ -684,32 +686,32 @@ export default function App() {
         {user ? (
           <button
             onClick={() => navigate('profile')}
-            className="w-full p-2 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] hover:border-[#3e3e3e] flex items-center gap-2.5 text-left transition-colors"
+            className="w-full p-2 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] hover:border-[var(--kilo-outline-hover)] flex items-center gap-2.5 text-left transition-colors"
           >
             {user.avatarUrl ? (
               <img
                 src={user.avatarUrl}
                 alt={user.fullName || 'User'}
                 referrerPolicy="no-referrer"
-                className="w-7 h-7 rounded-full border border-[#2e2e2e] object-cover shrink-0"
+                className="w-7 h-7 rounded-full border border-[var(--kilo-line)] object-cover shrink-0"
               />
             ) : (
-              <div className="w-7 h-7 rounded-full bg-[#006239] border border-[#3ecf8e]/45 text-[#3ecf8e] text-xs font-semibold flex items-center justify-center shrink-0">
+              <div className="w-7 h-7 rounded-full bg-[var(--kilo-accent-fill)] border border-[var(--kilo-accent)]/45 text-[var(--kilo-accent)] text-xs font-semibold flex items-center justify-center shrink-0">
                 {(user.fullName || user.email || 'U').charAt(0).toUpperCase()}
               </div>
             )}
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-medium text-[#ededed] truncate">
+              <div className="text-xs font-medium text-[var(--kilo-text)] truncate">
                 {user.fullName || user.email?.split('@')[0] || 'Account'}
               </div>
-              <div className="text-[10px] font-mono text-[#8f8f8f] flex items-center gap-1.5 mt-0.5">
+              <div className="text-[10px] font-mono text-[var(--kilo-muted)] flex items-center gap-1.5 mt-0.5">
                 <span
                   className={`w-1.5 h-1.5 rounded-full ${
                     syncStatus === 'error'
                       ? 'bg-red-500'
                       : syncStatus === 'syncing' || syncStatus === 'pending'
                       ? 'bg-amber-400 animate-pulse'
-                      : 'bg-[#3ecf8e]'
+                      : 'bg-[var(--kilo-accent)]'
                   }`}
                 />
                 <span className="truncate">
@@ -721,7 +723,7 @@ export default function App() {
         ) : (
           <button
             onClick={() => setShowAuthModal(true)}
-            className="w-full px-2.5 py-2 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/45 text-xs font-medium flex items-center justify-center gap-2 text-[#ededed] transition-colors"
+            className="w-full px-2.5 py-2 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/45 text-xs font-medium flex items-center justify-center gap-2 text-[var(--kilo-text)] transition-colors"
           >
             <span>Sign In / Sign Up</span>
           </button>
@@ -798,6 +800,8 @@ export default function App() {
 
           {tab === 'profile' && (
             <ProfileSettingsTab
+              themePreference={themePreference}
+              onThemeChange={setThemePreference}
               state={state}
               allExercises={allExercises}
               user={user}
@@ -842,25 +846,25 @@ export default function App() {
       {state.activeWorkout && workoutMinimized && (
         <button
           onClick={() => setWorkoutMinimized(false)}
-          className="fixed bottom-16 md:bottom-6 right-4 left-4 md:left-auto md:w-80 z-30 h-11 px-4 rounded-md bg-[#006239] hover:bg-[#057a49] border border-[#3ecf8e]/50 text-[#ededed] flex items-center justify-between font-medium text-xs transition-colors"
+          className="fixed bottom-16 md:bottom-6 right-4 left-4 md:left-auto md:w-80 z-30 h-11 px-4 rounded-md bg-[var(--kilo-accent-fill)] hover:bg-[var(--kilo-accent-hover)] border border-[var(--kilo-accent)]/50 text-[var(--kilo-text)] flex items-center justify-between font-medium text-xs transition-colors"
         >
           <span className="flex items-center gap-2 truncate">
-            <Play className="w-3.5 h-3.5 text-[#3ecf8e] fill-current shrink-0" />
+            <Play className="w-3.5 h-3.5 text-[var(--kilo-accent)] fill-current shrink-0" />
             <span className="truncate">{state.activeWorkout.title}</span>
           </span>
-          <span className="text-[11px] font-mono text-[#3ecf8e] bg-black/25 px-2 py-0.5 rounded shrink-0">Resume</span>
+          <span className="text-[11px] font-mono text-[var(--kilo-accent)] bg-black/25 px-2 py-0.5 rounded shrink-0">Resume</span>
         </button>
       )}
 
       {/* Mobile Bottom Navigation */}
-      <nav className="md:hidden fixed bottom-0 inset-x-0 z-20 bg-[#171717]/95 backdrop-blur-md border-t border-[#2e2e2e] px-2 py-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]">
+      <nav className="md:hidden fixed bottom-0 inset-x-0 z-20 bg-[var(--kilo-surface)]/95 backdrop-blur-md border-t border-[var(--kilo-line)] px-2 py-1 pb-[max(0.35rem,env(safe-area-inset-bottom))]">
         <div className="grid grid-cols-4 gap-1">
           {navItems.map((item) => (
             <button
               key={item.id}
               onClick={() => navigate(item.id)}
               className={`flex flex-col items-center justify-center py-1.5 rounded-md text-[10px] font-medium gap-1 transition-colors ${
-                tab === item.id ? 'text-[#3ecf8e]' : 'text-[#707070]'
+                tab === item.id ? 'text-[var(--kilo-accent)]' : 'text-[var(--kilo-dim)]'
               }`}
             >
               {item.id === 'profile' && user ? (
@@ -870,13 +874,13 @@ export default function App() {
                     alt={user.fullName || 'Profile'}
                     referrerPolicy="no-referrer"
                     className={`w-5 h-5 rounded-full object-cover border ${
-                      tab === 'profile' ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/50' : 'border-[#3e3e3e]'
+                      tab === 'profile' ? 'border-[var(--kilo-accent)] ring-1 ring-[var(--kilo-accent)]/50' : 'border-[var(--kilo-outline-hover)]'
                     }`}
                   />
                 ) : (
                   <div
-                    className={`w-5 h-5 rounded-full bg-[#006239] text-[#3ecf8e] text-[10px] font-semibold flex items-center justify-center border ${
-                      tab === 'profile' ? 'border-[#3ecf8e] ring-1 ring-[#3ecf8e]/50' : 'border-[#3ecf8e]/40'
+                    className={`w-5 h-5 rounded-full bg-[var(--kilo-accent-fill)] text-[var(--kilo-accent)] text-[10px] font-semibold flex items-center justify-center border ${
+                      tab === 'profile' ? 'border-[var(--kilo-accent)] ring-1 ring-[var(--kilo-accent)]/50' : 'border-[var(--kilo-accent)]/40'
                     }`}
                   >
                     {(user.fullName || user.email || 'U').charAt(0).toUpperCase()}

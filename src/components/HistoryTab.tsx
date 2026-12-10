@@ -342,11 +342,11 @@ export const HistoryTab: React.FC<Props> = ({
 
   const levelClass = (lvl: number, future: boolean) => {
     if (future) return 'bg-transparent border border-transparent';
-    if (lvl === 0) return 'bg-[#161616] border border-[#242424]';
-    if (lvl === 1) return 'bg-[#0e4429] border border-[#166534]';
-    if (lvl === 2) return 'bg-[#006d32] border border-[#15803d]';
-    if (lvl === 3) return 'bg-[#26a641] border border-[#22c55e]';
-    return 'bg-[#3ecf8e] border border-[#6ee7b7]';
+    if (lvl === 0) return 'bg-[var(--kilo-heat-none)] border border-[var(--kilo-line)]';
+    if (lvl === 1) return 'bg-[var(--kilo-heat-low)] border border-[var(--kilo-accent)]/25';
+    if (lvl === 2) return 'bg-[var(--kilo-heat-medium)] border border-[var(--kilo-accent)]/35';
+    if (lvl === 3) return 'bg-[var(--kilo-heat-high)] border border-[var(--kilo-accent)]/50';
+    return 'bg-[var(--kilo-accent)] border border-[var(--kilo-accent-bright)]';
   };
 
   // Dedicated Full Workout / Yoga Detail Page
@@ -367,10 +367,10 @@ export const HistoryTab: React.FC<Props> = ({
 
     return (
       <div className="space-y-6">
-        <div className="flex items-center justify-between pb-4 border-b border-[#2e2e2e]">
+        <div className="flex items-center justify-between pb-4 border-b border-[var(--kilo-line)]">
           <button
             onClick={() => onSelectWorkout(null)}
-            className="h-8 px-2.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] text-xs font-medium text-[#ededed] flex items-center gap-1.5 transition-colors"
+            className="h-8 px-2.5 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] text-xs font-medium text-[var(--kilo-text)] flex items-center gap-1.5 transition-colors"
           >
             <ArrowLeft className="w-3.5 h-3.5" /> Back to History
           </button>
@@ -378,7 +378,7 @@ export const HistoryTab: React.FC<Props> = ({
             {onOpenSummary && (
               <button
                 onClick={() => onOpenSummary(w)}
-                className="h-8 px-2.5 rounded-md bg-[#006239]/35 hover:bg-[#006239]/55 border border-[#3ecf8e]/40 text-xs font-medium text-[#3ecf8e] flex items-center gap-1.5 transition-colors"
+                className="h-8 px-2.5 rounded-md bg-[var(--kilo-accent-fill)]/35 hover:bg-[var(--kilo-accent-fill)]/55 border border-[var(--kilo-accent)]/40 text-xs font-medium text-[var(--kilo-accent)] flex items-center gap-1.5 transition-colors"
               >
                 <Award className="w-3.5 h-3.5" /> Summary Card
               </button>
@@ -388,7 +388,7 @@ export const HistoryTab: React.FC<Props> = ({
                 onDeleteWorkout(w.id);
                 onSelectWorkout(null);
               }}
-              className="h-8 px-2.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-xs font-medium text-red-400 flex items-center gap-1.5 transition-colors"
+              className="h-8 px-2.5 rounded-md bg-red-500/10 hover:bg-red-500/20 border border-red-500/25 text-xs font-medium text-[var(--kilo-danger)] flex items-center gap-1.5 transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" /> Delete Session
             </button>
@@ -396,10 +396,10 @@ export const HistoryTab: React.FC<Props> = ({
         </div>
 
         <div>
-          <h1 className="text-xl font-semibold text-[#ededed] tracking-tight">{w.title}</h1>
-          <div className="flex flex-wrap items-center gap-3 text-xs text-[#8f8f8f] mt-1.5 font-mono">
+          <h1 className="text-xl font-semibold text-[var(--kilo-text)] tracking-tight">{w.title}</h1>
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--kilo-muted)] mt-1.5 font-mono">
             <span className="flex items-center gap-1">
-              <Calendar className="w-3.5 h-3.5 text-[#3ecf8e]" />
+              <Calendar className="w-3.5 h-3.5 text-[var(--kilo-accent)]" />
               {new Date(w.startedAt).toLocaleDateString('en-US', {
                 weekday: 'long', year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit',
               })}
@@ -410,7 +410,7 @@ export const HistoryTab: React.FC<Props> = ({
               {sessionMuscles.map((m) => (
                 <span
                   key={m}
-                  className="px-2 py-0.5 rounded bg-[#1c1c1c] border border-[#2e2e2e] text-[11px] font-medium text-[#b4b4b4]"
+                  className="px-2 py-0.5 rounded bg-[var(--kilo-card)] border border-[var(--kilo-line)] text-[11px] font-medium text-[var(--kilo-secondary)]"
                 >
                   {m}
                 </span>
@@ -418,7 +418,7 @@ export const HistoryTab: React.FC<Props> = ({
             </div>
           )}
           {w.notes && (
-            <p className="mt-3 p-3 rounded-md bg-[#1c1c1c] border border-[#2e2e2e] text-xs text-[#b4b4b4] italic">
+            <p className="mt-3 p-3 rounded-md bg-[var(--kilo-card)] border border-[var(--kilo-line)] text-xs text-[var(--kilo-secondary)] italic">
               "{w.notes}"
             </p>
           )}
@@ -426,34 +426,34 @@ export const HistoryTab: React.FC<Props> = ({
 
         {/* Session KPIs */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
-            <div className="text-[10px] font-medium uppercase text-[#707070]">Duration</div>
-            <div className="text-lg font-semibold font-mono text-[#ededed] mt-1">{fmtMin(w.durationSec)}</div>
+          <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[var(--kilo-dim)]">Duration</div>
+            <div className="text-lg font-semibold font-mono text-[var(--kilo-text)] mt-1">{fmtMin(w.durationSec)}</div>
           </div>
-          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
-            <div className="text-[10px] font-medium uppercase text-[#707070]">Total Volume</div>
-            <div className="text-lg font-semibold font-mono text-[#3ecf8e] mt-1">
+          <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[var(--kilo-dim)]">Total Volume</div>
+            <div className="text-lg font-semibold font-mono text-[var(--kilo-accent)] mt-1">
               {wVol(w).toLocaleString()} {weightUnit}
             </div>
           </div>
-          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
-            <div className="text-[10px] font-medium uppercase text-[#707070]">Completed Sets</div>
-            <div className="text-lg font-semibold font-mono text-[#ededed] mt-1">{w.totalSets}</div>
+          <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[var(--kilo-dim)]">Completed Sets</div>
+            <div className="text-lg font-semibold font-mono text-[var(--kilo-text)] mt-1">{w.totalSets}</div>
           </div>
-          <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
-            <div className="text-[10px] font-medium uppercase text-[#707070]">Records</div>
-            <div className="text-lg font-semibold font-mono text-amber-400 mt-1">{w.prs.length} PR</div>
+          <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3.5">
+            <div className="text-[10px] font-medium uppercase text-[var(--kilo-dim)]">Records</div>
+            <div className="text-lg font-semibold font-mono text-[var(--kilo-warning)] mt-1">{w.prs.length} PR</div>
           </div>
         </div>
 
         {w.prs.length > 0 && (
           <div className="rounded-lg bg-amber-500/10 border border-amber-500/25 p-4 space-y-1.5">
-            <div className="text-xs font-semibold text-amber-400 flex items-center gap-1.5">
+            <div className="text-xs font-semibold text-[var(--kilo-warning)] flex items-center gap-1.5">
               <Trophy className="w-4 h-4" /> Personal Records Achieved
             </div>
             {w.prs.map((pr, idx) => (
-              <div key={idx} className="text-xs text-[#ededed] font-mono">
-                • {pr.exerciseName} — <span className="text-amber-300 font-semibold">{pr.value} {weightUnit}</span> ({pr.type.toUpperCase()})
+              <div key={idx} className="text-xs text-[var(--kilo-text)] font-mono">
+                • {pr.exerciseName} — <span className="text-[var(--kilo-warning)] font-semibold">{pr.value} {weightUnit}</span> ({pr.type.toUpperCase()})
               </div>
             ))}
           </div>
@@ -461,7 +461,7 @@ export const HistoryTab: React.FC<Props> = ({
 
         {/* Full Exercise-by-Exercise Breakdown */}
         <div className="space-y-3">
-          <div className="text-xs font-medium uppercase tracking-wider text-[#8f8f8f]">
+          <div className="text-xs font-medium uppercase tracking-wider text-[var(--kilo-muted)]">
             Exercises ({w.exercises.filter((e) => e.sets.some((s) => s.completed)).length})
           </div>
           {w.exercises.map((ex) => {
@@ -472,23 +472,23 @@ export const HistoryTab: React.FC<Props> = ({
               const holdSec = ex.holdSeconds || done[0]?.durationSec || tmpl?.defaultHoldSec || 45;
               const totalSec = holdSec * (ex.bothSides ? 2 : 1);
               return (
-                <div key={ex.id} className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] px-4 py-3 flex items-center justify-between gap-3">
+                <div key={ex.id} className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] px-4 py-3 flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold text-[#3ecf8e] truncate">
+                    <div className="text-sm font-semibold text-[var(--kilo-accent)] truncate">
                       {tmpl?.name || ex.exerciseTemplateId}
                     </div>
-                    <div className="text-[11px] text-[#707070] mt-0.5 truncate">
+                    <div className="text-[11px] text-[var(--kilo-dim)] mt-0.5 truncate">
                       {tmpl?.sanskritName ? `${tmpl.sanskritName} · ` : ''}
                       {tmpl?.focusArea || 'Yoga'}
                       {ex.bothSides ? ' · Both sides (L/R)' : ''}
                     </div>
-                    {ex.notes && <div className="text-xs text-[#8f8f8f] italic mt-1">{ex.notes}</div>}
+                    {ex.notes && <div className="text-xs text-[var(--kilo-muted)] italic mt-1">{ex.notes}</div>}
                   </div>
                   <div className="text-right font-mono shrink-0">
-                    <div className="text-xs font-semibold text-[#ededed]">
+                    <div className="text-xs font-semibold text-[var(--kilo-text)]">
                       {totalSec >= 60 ? `${Math.round(totalSec / 60)}m` : `${totalSec}s`}
                     </div>
-                    {ex.bothSides && <div className="text-[10px] text-[#707070]">{holdSec}s × 2</div>}
+                    {ex.bothSides && <div className="text-[10px] text-[var(--kilo-dim)]">{holdSec}s × 2</div>}
                   </div>
                 </div>
               );
@@ -505,35 +505,35 @@ export const HistoryTab: React.FC<Props> = ({
             let normalNum = 0;
 
             return (
-              <div key={ex.id} className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] overflow-hidden">
-                <div className="px-4 py-3 border-b border-[#262626] flex items-center justify-between gap-2">
+              <div key={ex.id} className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] overflow-hidden">
+                <div className="px-4 py-3 border-b border-[var(--kilo-line-subtle)] flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-sm font-semibold text-[#3ecf8e]">{tmpl?.name || ex.exerciseTemplateId}</div>
-                    <div className="text-[11px] text-[#707070]">
+                    <div className="text-sm font-semibold text-[var(--kilo-accent)]">{tmpl?.name || ex.exerciseTemplateId}</div>
+                    <div className="text-[11px] text-[var(--kilo-dim)]">
                       {tmpl?.muscleGroup || 'Exercise'} {tmpl?.equipment ? `· ${tmpl.equipment}` : ''}
                     </div>
                   </div>
                   <div className="text-right font-mono">
-                    <div className="text-xs font-semibold text-[#ededed]">{Math.round(exVol).toLocaleString()} {weightUnit}</div>
-                    <div className="text-[10px] text-[#707070]">{done.length} sets</div>
+                    <div className="text-xs font-semibold text-[var(--kilo-text)]">{Math.round(exVol).toLocaleString()} {weightUnit}</div>
+                    <div className="text-[10px] text-[var(--kilo-dim)]">{done.length} sets</div>
                   </div>
                 </div>
 
                 {ex.notes && (
-                  <div className="px-4 py-2 bg-[#171717] border-b border-[#262626] text-xs text-[#8f8f8f] italic">
+                  <div className="px-4 py-2 bg-[var(--kilo-surface)] border-b border-[var(--kilo-line-subtle)] text-xs text-[var(--kilo-muted)] italic">
                     {ex.notes}
                   </div>
                 )}
 
                 <div className="px-4 py-2.5">
-                  <div className="grid grid-cols-[44px_1fr_1fr_64px_84px] text-[10px] font-medium uppercase text-[#707070] pb-1.5 border-b border-[#262626]">
+                  <div className="grid grid-cols-[44px_1fr_1fr_64px_84px] text-[10px] font-medium uppercase text-[var(--kilo-dim)] pb-1.5 border-b border-[var(--kilo-line-subtle)]">
                     <div>SET</div>
                     <div>WEIGHT</div>
                     <div>REPS</div>
                     <div>RPE</div>
                     <div className="text-right">EST 1RM</div>
                   </div>
-                  <div className="divide-y divide-[#232323]">
+                  <div className="divide-y divide-[var(--kilo-field)]">
                     {done.map((s) => {
                       if (s.type === 'normal') normalNum++;
                       const orm = s.weight && s.reps ? calcEstimated1RM(Number(s.weight), Number(s.reps)) : 0;
@@ -545,22 +545,22 @@ export const HistoryTab: React.FC<Props> = ({
                           <span
                             className={
                               s.type === 'warmup'
-                                ? 'text-amber-400 font-semibold'
+                                ? 'text-[var(--kilo-warning)] font-semibold'
                                 : s.type === 'failure'
-                                ? 'text-red-400 font-semibold'
+                                ? 'text-[var(--kilo-danger)] font-semibold'
                                 : s.type === 'dropset'
-                                ? 'text-purple-400 font-semibold'
-                                : 'text-[#8f8f8f]'
+                                ? 'text-[var(--kilo-purple)] font-semibold'
+                                : 'text-[var(--kilo-muted)]'
                             }
                           >
                             {s.type === 'warmup' ? 'W' : s.type === 'failure' ? 'F' : s.type === 'dropset' ? 'D' : normalNum}
                           </span>
-                          <span className="text-[#ededed] font-medium">
+                          <span className="text-[var(--kilo-text)] font-medium">
                             {s.weight !== '' ? `${s.weight} ${weightUnit}` : '—'}
                           </span>
-                          <span className="text-[#ededed]">{s.reps !== '' ? s.reps : '—'}</span>
-                          <span className="text-[#8f8f8f]">{s.rpe || '—'}</span>
-                          <span className="text-right text-[#3ecf8e]">{orm > 0 ? `${orm} ${weightUnit}` : '—'}</span>
+                          <span className="text-[var(--kilo-text)]">{s.reps !== '' ? s.reps : '—'}</span>
+                          <span className="text-[var(--kilo-muted)]">{s.rpe || '—'}</span>
+                          <span className="text-right text-[var(--kilo-accent)]">{orm > 0 ? `${orm} ${weightUnit}` : '—'}</span>
                         </div>
                       );
                     })}
@@ -576,14 +576,14 @@ export const HistoryTab: React.FC<Props> = ({
 
   return (
     <div className="space-y-6">
-      <div className="pb-4 border-b border-[#2e2e2e] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div className="pb-4 border-b border-[var(--kilo-line)] flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-[#ededed] tracking-tight">History & Analytics</h1>
-          <p className="text-xs text-[#8f8f8f] mt-1">
+          <h1 className="text-xl font-semibold text-[var(--kilo-text)] tracking-tight">History & Analytics</h1>
+          <p className="text-xs text-[var(--kilo-muted)] mt-1">
             Consistency heatmap, muscle balance radar, progressive overload trends, and yoga practice stats.
           </p>
         </div>
-        <div className="flex items-center gap-1 p-0.5 rounded-md bg-[#171717] border border-[#2e2e2e] w-fit">
+        <div className="flex items-center gap-1 p-0.5 rounded-md bg-[var(--kilo-surface)] border border-[var(--kilo-line)] w-fit">
           {(['all', 'strength', 'yoga'] as const).map((f) => (
             <button
               key={f}
@@ -592,7 +592,7 @@ export const HistoryTab: React.FC<Props> = ({
                 setPage(1);
               }}
               className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                activityFilter === f ? 'bg-[#262626] text-[#ededed]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+                activityFilter === f ? 'bg-[var(--kilo-line-subtle)] text-[var(--kilo-text)]' : 'text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
               }`}
             >
               {f === 'all' ? 'All' : f === 'strength' ? 'Strength' : 'Yoga'}
@@ -603,55 +603,55 @@ export const HistoryTab: React.FC<Props> = ({
 
       {/* Summary KPIs */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
-          <div className="text-[10px] font-medium uppercase tracking-wider text-[#707070]">
+        <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3.5">
+          <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--kilo-dim)]">
             {activityFilter === 'yoga' ? 'Yoga Sessions' : 'Workouts'}
           </div>
-          <div className="text-xl font-semibold font-mono text-[#ededed] mt-1">{scopedWorkouts.length}</div>
+          <div className="text-xl font-semibold font-mono text-[var(--kilo-text)] mt-1">{scopedWorkouts.length}</div>
         </div>
-        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
-          <div className="text-[10px] font-medium uppercase tracking-wider text-[#707070]">
+        <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3.5">
+          <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--kilo-dim)]">
             {activityFilter === 'yoga' ? 'Yoga Time' : 'Total Volume'}
           </div>
-          <div className="text-xl font-semibold font-mono text-[#3ecf8e] mt-1">
+          <div className="text-xl font-semibold font-mono text-[var(--kilo-accent)] mt-1">
             {activityFilter === 'yoga' ? (
               <>
                 {totalYogaMinutes}
-                <span className="text-xs font-normal text-[#8f8f8f] ml-1">min</span>
+                <span className="text-xs font-normal text-[var(--kilo-muted)] ml-1">min</span>
               </>
             ) : (
               <>
                 {totalVolumeAll >= 1000 ? `${(totalVolumeAll / 1000).toFixed(1)}k` : Math.round(totalVolumeAll)}
-                <span className="text-xs font-normal text-[#8f8f8f] ml-1">{weightUnit}</span>
+                <span className="text-xs font-normal text-[var(--kilo-muted)] ml-1">{weightUnit}</span>
               </>
             )}
           </div>
         </div>
-        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
-          <div className="text-[10px] font-medium uppercase tracking-wider text-[#707070] flex items-center gap-1">
-            <Flame className="w-3 h-3 text-amber-400" /> Streak
+        <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3.5">
+          <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--kilo-dim)] flex items-center gap-1">
+            <Flame className="w-3 h-3 text-[var(--kilo-warning)]" /> Streak
           </div>
-          <div className="text-xl font-semibold font-mono text-amber-400 mt-1">
+          <div className="text-xl font-semibold font-mono text-[var(--kilo-warning)] mt-1">
             {weeklyStreak}
-            <span className="text-xs font-normal text-[#8f8f8f] ml-1">wk</span>
+            <span className="text-xs font-normal text-[var(--kilo-muted)] ml-1">wk</span>
           </div>
         </div>
-        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-3.5">
-          <div className="text-[10px] font-medium uppercase tracking-wider text-[#707070]">Avg Session</div>
-          <div className="text-xl font-semibold font-mono text-[#ededed] mt-1">
+        <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-3.5">
+          <div className="text-[10px] font-medium uppercase tracking-wider text-[var(--kilo-dim)]">Avg Session</div>
+          <div className="text-xl font-semibold font-mono text-[var(--kilo-text)] mt-1">
             {avgDurationMin}
-            <span className="text-xs font-normal text-[#8f8f8f] ml-1">min</span>
+            <span className="text-xs font-normal text-[var(--kilo-muted)] ml-1">min</span>
           </div>
         </div>
       </div>
 
       {/* 1. Consistency Heatmap (GitHub-style 16 Weeks) */}
-      <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3">
+      <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#8f8f8f]">
-            <Calendar className="w-3.5 h-3.5 text-[#3ecf8e]" /> Consistency Heatmap (16 Weeks)
+          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--kilo-muted)]">
+            <Calendar className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> Consistency Heatmap (16 Weeks)
           </div>
-          <div className="flex items-center gap-1 text-[10px] text-[#707070]">
+          <div className="flex items-center gap-1 text-[10px] text-[var(--kilo-dim)]">
             <span>Less</span>
             {[0, 1, 2, 3, 4].map((l) => (
               <span key={l} className={`w-2.5 h-2.5 rounded-[2px] ${levelClass(l, false)}`} />
@@ -666,7 +666,7 @@ export const HistoryTab: React.FC<Props> = ({
               <div className="w-7 shrink-0" />
               <div className="flex-1 grid grid-cols-16 gap-1.5">
                 {heatmapMonths.map((m, idx) => (
-                  <div key={idx} className="text-[10px] font-mono text-[#707070] leading-none">
+                  <div key={idx} className="text-[10px] font-mono text-[var(--kilo-dim)] leading-none">
                     {m}
                   </div>
                 ))}
@@ -675,7 +675,7 @@ export const HistoryTab: React.FC<Props> = ({
 
             {/* Day Labels + 16x7 Grid */}
             <div className="flex gap-2">
-              <div className="w-7 shrink-0 flex flex-col justify-between py-0.5 text-[9px] font-mono text-[#606060]">
+              <div className="w-7 shrink-0 flex flex-col justify-between py-0.5 text-[9px] font-mono text-[var(--kilo-placeholder)]">
                 <span>Mon</span>
                 <span></span>
                 <span>Wed</span>
@@ -702,7 +702,7 @@ export const HistoryTab: React.FC<Props> = ({
                             : `${cell.label}: Rest day`
                         }
                         className={`w-3.5 h-3.5 rounded-[3px] transition-transform hover:scale-125 ${
-                          selectedHeatCell?.key === cell.key ? 'ring-1 ring-[#ededed]' : ''
+                          selectedHeatCell?.key === cell.key ? 'ring-1 ring-[var(--kilo-text)]' : ''
                         } ${levelClass(cell.level, cell.future)}`}
                       />
                     ))}
@@ -712,16 +712,16 @@ export const HistoryTab: React.FC<Props> = ({
             </div>
           </div>
         </div>
-        <div className="text-[11px] font-mono text-[#8f8f8f] pt-1 border-t border-[#262626] flex items-center justify-between gap-2">
+        <div className="text-[11px] font-mono text-[var(--kilo-muted)] pt-1 border-t border-[var(--kilo-line-subtle)] flex items-center justify-between gap-2">
           {selectedHeatCell ? (
             <>
               <span className="truncate">
-                <span className="text-[#ededed]">{selectedHeatCell.label}</span>
+                <span className="text-[var(--kilo-text)]">{selectedHeatCell.label}</span>
                 {' · '}
                 {selectedHeatCell.count > 0 ? selectedHeatCell.titles.join(', ') : 'Rest day'}
               </span>
               {selectedHeatCell.count > 0 && (
-                <span className="text-[#3ecf8e] shrink-0">
+                <span className="text-[var(--kilo-accent)] shrink-0">
                   {selectedHeatCell.volume > 0
                     ? `${selectedHeatCell.volume.toLocaleString()} ${weightUnit}`
                     : `${selectedHeatCell.durationMin} min`}
@@ -729,52 +729,52 @@ export const HistoryTab: React.FC<Props> = ({
               )}
             </>
           ) : (
-            <span className="text-[#606060]">Hover or tap any square to see date, workout & volume</span>
+            <span className="text-[var(--kilo-placeholder)]">Hover or tap any square to see date, workout & volume</span>
           )}
         </div>
       </div>
 
       {/* 2. Multi-Metric Progression Area Chart */}
       {workouts.length > 0 && (
-        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3.5">
+        <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-4 space-y-3.5">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#8f8f8f]">
-              <TrendingUp className="w-3.5 h-3.5 text-[#3ecf8e]" /> {metricLabel[chartMetric]}
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--kilo-muted)]">
+              <TrendingUp className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> {metricLabel[chartMetric]}
             </div>
             <div className="flex flex-wrap items-center gap-1.5">
-              <div className="flex gap-0.5 bg-[#121212] p-0.5 rounded-md border border-[#2e2e2e]">
+              <div className="flex gap-0.5 bg-[var(--kilo-canvas)] p-0.5 rounded-md border border-[var(--kilo-line)]">
                 {(['volume', 'sets', 'duration', 'reps'] as const).map((m) => (
                   <button
                     key={m}
                     onClick={() => setChartMetric(m)}
                     className={`px-2 py-1 rounded text-[10px] font-medium capitalize ${
-                      chartMetric === m ? 'bg-[#232323] text-[#3ecf8e]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+                      chartMetric === m ? 'bg-[var(--kilo-field)] text-[var(--kilo-accent)]' : 'text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
                     }`}
                   >
                     {m}
                   </button>
                 ))}
               </div>
-              <div className="flex gap-0.5 bg-[#121212] p-0.5 rounded-md border border-[#2e2e2e]">
+              <div className="flex gap-0.5 bg-[var(--kilo-canvas)] p-0.5 rounded-md border border-[var(--kilo-line)]">
                 {(['session', 'week'] as const).map((g) => (
                   <button
                     key={g}
                     onClick={() => setChartGroup(g)}
                     className={`px-2 py-1 rounded text-[10px] font-medium capitalize ${
-                      chartGroup === g ? 'bg-[#232323] text-[#ededed]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+                      chartGroup === g ? 'bg-[var(--kilo-field)] text-[var(--kilo-text)]' : 'text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
                     }`}
                   >
                     {g === 'session' ? 'Session' : 'Weekly'}
                   </button>
                 ))}
               </div>
-              <div className="flex gap-0.5 bg-[#121212] p-0.5 rounded-md border border-[#2e2e2e]">
+              <div className="flex gap-0.5 bg-[var(--kilo-canvas)] p-0.5 rounded-md border border-[var(--kilo-line)]">
                 {(['1m', '3m', 'all'] as const).map((r) => (
                   <button
                     key={r}
                     onClick={() => setTimeRange(r)}
                     className={`px-2 py-1 rounded text-[10px] font-mono uppercase ${
-                      timeRange === r ? 'bg-[#006239] text-[#ededed]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+                      timeRange === r ? 'bg-[var(--kilo-accent-fill)] text-[var(--kilo-text)]' : 'text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
                     }`}
                   >
                     {r}
@@ -789,29 +789,29 @@ export const HistoryTab: React.FC<Props> = ({
               <AreaChart data={progressionData}>
                 <defs>
                   <linearGradient id="kiloEmeraldGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#3ecf8e" stopOpacity={0.32} />
-                    <stop offset="95%" stopColor="#3ecf8e" stopOpacity={0.0} />
+                    <stop offset="5%" stopColor="var(--kilo-accent)" stopOpacity={0.32} />
+                    <stop offset="95%" stopColor="var(--kilo-accent)" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <XAxis dataKey="label" stroke="#707070" fontSize={10} tickLine={false} axisLine={false} />
-                <YAxis stroke="#707070" fontSize={10} tickLine={false} axisLine={false} width={44} />
+                <XAxis dataKey="label" stroke="var(--kilo-dim)" fontSize={10} tickLine={false} axisLine={false} />
+                <YAxis stroke="var(--kilo-dim)" fontSize={10} tickLine={false} axisLine={false} width={44} />
                 <Tooltip
                   contentStyle={{
-                    backgroundColor: '#171717',
-                    borderColor: '#2e2e2e',
+                    backgroundColor: 'var(--kilo-surface)',
+                    borderColor: 'var(--kilo-line)',
                     borderRadius: '6px',
                     fontSize: '12px',
-                    color: '#ededed',
+                    color: 'var(--kilo-text)',
                   }}
                 />
                 <Area
                   type="monotone"
                   dataKey="value"
-                  stroke="#3ecf8e"
+                  stroke="var(--kilo-accent)"
                   strokeWidth={2}
                   fill="url(#kiloEmeraldGrad)"
-                  dot={{ r: 3, fill: '#3ecf8e', strokeWidth: 0 }}
-                  activeDot={{ r: 5, fill: '#3ecf8e' }}
+                  dot={{ r: 3, fill: 'var(--kilo-accent)', strokeWidth: 0 }}
+                  activeDot={{ r: 5, fill: 'var(--kilo-accent)' }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -821,18 +821,18 @@ export const HistoryTab: React.FC<Props> = ({
 
       {/* 3. Muscle Balance Radar + Working Sets Distribution */}
       {workouts.length > 0 && (
-        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-4">
+        <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-4 space-y-4">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#8f8f8f]">
-              <Activity className="w-3.5 h-3.5 text-[#3ecf8e]" /> Muscle Balance & Volume
+            <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--kilo-muted)]">
+              <Activity className="w-3.5 h-3.5 text-[var(--kilo-accent)]" /> Muscle Balance & Volume
             </div>
-            <div className="flex gap-0.5 bg-[#121212] p-0.5 rounded-md border border-[#2e2e2e]">
+            <div className="flex gap-0.5 bg-[var(--kilo-canvas)] p-0.5 rounded-md border border-[var(--kilo-line)]">
               {(['7d', '30d', 'all'] as const).map((r) => (
                 <button
                   key={r}
                   onClick={() => setMuscleRange(r)}
                   className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase ${
-                    muscleRange === r ? 'bg-[#006239] text-[#ededed]' : 'text-[#8f8f8f] hover:text-[#ededed]'
+                    muscleRange === r ? 'bg-[var(--kilo-accent-fill)] text-[var(--kilo-text)]' : 'text-[var(--kilo-muted)] hover:text-[var(--kilo-text)]'
                   }`}
                 >
                   {r}
@@ -845,13 +845,13 @@ export const HistoryTab: React.FC<Props> = ({
             <div className="h-52 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <RadarChart data={radarData}>
-                  <PolarGrid stroke="#2e2e2e" />
-                  <PolarAngleAxis dataKey="zone" tick={{ fill: '#8f8f8f', fontSize: 11 }} />
-                  <Radar dataKey="sets" stroke="#3ecf8e" fill="#3ecf8e" fillOpacity={0.25} strokeWidth={2} />
+                  <PolarGrid stroke="var(--kilo-line)" />
+                  <PolarAngleAxis dataKey="zone" tick={{ fill: 'var(--kilo-muted)', fontSize: 11 }} />
+                  <Radar dataKey="sets" stroke="var(--kilo-accent)" fill="var(--kilo-accent)" fillOpacity={0.25} strokeWidth={2} />
                   <Tooltip
                     contentStyle={{
-                      backgroundColor: '#171717',
-                      borderColor: '#2e2e2e',
+                      backgroundColor: 'var(--kilo-surface)',
+                      borderColor: 'var(--kilo-line)',
                       borderRadius: '6px',
                       fontSize: '12px',
                     }}
@@ -862,17 +862,17 @@ export const HistoryTab: React.FC<Props> = ({
 
             <div className="space-y-2.5">
               {muscleBreakdown.length === 0 ? (
-                <div className="text-xs text-[#707070] py-4 text-center">No working sets in this period.</div>
+                <div className="text-xs text-[var(--kilo-dim)] py-4 text-center">No working sets in this period.</div>
               ) : (
                 muscleBreakdown.slice(0, 7).map((m) => (
                   <div key={m.muscle} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="text-[#ededed] font-medium">{m.muscle}</span>
-                      <span className="text-[#8f8f8f] font-mono text-[11px]">{m.sets} sets</span>
+                      <span className="text-[var(--kilo-text)] font-medium">{m.muscle}</span>
+                      <span className="text-[var(--kilo-muted)] font-mono text-[11px]">{m.sets} sets</span>
                     </div>
-                    <div className="h-1.5 rounded-full bg-[#121212] overflow-hidden">
+                    <div className="h-1.5 rounded-full bg-[var(--kilo-canvas)] overflow-hidden">
                       <div
-                        className="h-full rounded-full bg-[#3ecf8e] transition-all"
+                        className="h-full rounded-full bg-[var(--kilo-accent)] transition-all"
                         style={{ width: `${Math.min(100, (m.sets / maxMuscleSets) * 100)}%` }}
                       />
                     </div>
@@ -886,27 +886,27 @@ export const HistoryTab: React.FC<Props> = ({
 
       {/* 4. All-Time Personal Records Leaderboard */}
       {topPRs.length > 0 && (
-        <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] p-4 space-y-3">
-          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[#8f8f8f]">
-            <Award className="w-3.5 h-3.5 text-amber-400" /> All-Time Best Lifts (Est. 1RM)
+        <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] p-4 space-y-3">
+          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-[var(--kilo-muted)]">
+            <Award className="w-3.5 h-3.5 text-[var(--kilo-warning)]" /> All-Time Best Lifts (Est. 1RM)
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {topPRs.map((pr, idx) => (
               <div
                 key={idx}
-                className="rounded-md bg-[#121212] border border-[#262626] px-3 py-2.5 flex items-center justify-between gap-2"
+                className="rounded-md bg-[var(--kilo-canvas)] border border-[var(--kilo-line-subtle)] px-3 py-2.5 flex items-center justify-between gap-2"
               >
                 <div className="min-w-0">
-                  <div className="text-xs font-medium text-[#ededed] truncate">{pr.name}</div>
-                  <div className="text-[11px] text-[#707070] font-mono mt-0.5">
+                  <div className="text-xs font-medium text-[var(--kilo-text)] truncate">{pr.name}</div>
+                  <div className="text-[11px] text-[var(--kilo-dim)] font-mono mt-0.5">
                     {pr.maxWeight}{weightUnit} × {pr.reps} · {pr.date}
                   </div>
                 </div>
                 <div className="text-right shrink-0">
-                  <div className="text-xs font-semibold font-mono text-[#3ecf8e]">
+                  <div className="text-xs font-semibold font-mono text-[var(--kilo-accent)]">
                     {pr.est1rm} {weightUnit}
                   </div>
-                  <div className="text-[9px] uppercase text-[#707070]">1RM</div>
+                  <div className="text-[9px] uppercase text-[var(--kilo-dim)]">1RM</div>
                 </div>
               </div>
             ))}
@@ -917,12 +917,12 @@ export const HistoryTab: React.FC<Props> = ({
       {/* 5. Paginated Session Log (click any row to open Detail Page) */}
       <div className="space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div className="text-xs font-medium uppercase tracking-wider text-[#8f8f8f]">
+          <div className="text-xs font-medium uppercase tracking-wider text-[var(--kilo-muted)]">
             Session Log ({filteredWorkouts.length})
           </div>
           {workouts.length > 0 && (
             <div className="relative w-full sm:w-64">
-              <Search className="w-3.5 h-3.5 text-[#707070] absolute left-3 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[var(--kilo-dim)] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={searchQuery}
@@ -931,22 +931,22 @@ export const HistoryTab: React.FC<Props> = ({
                   setPage(1);
                 }}
                 placeholder="Search workout or exercise..."
-                className="w-full h-8 pl-8 pr-3 rounded-md bg-[#1c1c1c] border border-[#2e2e2e] text-xs text-[#ededed] placeholder-[#606060] focus:border-[#3ecf8e] outline-none"
+                className="w-full h-8 pl-8 pr-3 rounded-md bg-[var(--kilo-card)] border border-[var(--kilo-line)] text-xs text-[var(--kilo-text)] placeholder-[var(--kilo-placeholder)] focus:border-[var(--kilo-accent)] outline-none"
               />
             </div>
           )}
         </div>
 
         {filteredWorkouts.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-[#2e2e2e] bg-[#1c1c1c]/50 p-10 text-center space-y-2">
-            <Dumbbell className="w-7 h-7 text-[#606060] mx-auto" />
-            <p className="text-sm font-medium text-[#b4b4b4]">
+          <div className="rounded-lg border border-dashed border-[var(--kilo-line)] bg-[var(--kilo-card)]/50 p-10 text-center space-y-2">
+            <Dumbbell className="w-7 h-7 text-[var(--kilo-placeholder)] mx-auto" />
+            <p className="text-sm font-medium text-[var(--kilo-secondary)]">
               {workouts.length === 0 ? 'No completed workouts yet' : 'No workouts match your search'}
             </p>
           </div>
         ) : (
           <>
-            <div className="rounded-lg bg-[#1c1c1c] border border-[#2e2e2e] divide-y divide-[#262626] overflow-hidden">
+            <div className="rounded-lg bg-[var(--kilo-card)] border border-[var(--kilo-line)] divide-y divide-[var(--kilo-line-subtle)] overflow-hidden">
               {paginatedWorkouts.map((w) => {
                 const exNames = w.exercises
                   .filter((e) => e.sets.some((s) => s.completed))
@@ -959,29 +959,29 @@ export const HistoryTab: React.FC<Props> = ({
                   <button
                     key={w.id}
                     onClick={() => onSelectWorkout(w.id)}
-                    className="w-full px-4 py-3.5 hover:bg-[#232323] text-left flex items-center justify-between gap-3 transition-colors group"
+                    className="w-full px-4 py-3.5 hover:bg-[var(--kilo-field)] text-left flex items-center justify-between gap-3 transition-colors group"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
-                        <span className="text-sm font-semibold text-[#ededed] group-hover:text-[#3ecf8e] truncate transition-colors">
+                        <span className="text-sm font-semibold text-[var(--kilo-text)] group-hover:text-[var(--kilo-accent)] truncate transition-colors">
                           {w.title}
                         </span>
                         {yoga && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[#006239]/35 border border-[#3ecf8e]/35 text-[#3ecf8e] text-[10px] font-mono shrink-0">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-[var(--kilo-accent-fill)]/35 border border-[var(--kilo-accent)]/35 text-[var(--kilo-accent)] text-[10px] font-mono shrink-0">
                             <Sparkles className="w-2.5 h-2.5" /> {w.yogaStyle || 'Yoga'}
                           </span>
                         )}
                         {w.prs.length > 0 && (
-                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-400 text-[10px] font-mono font-medium shrink-0">
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-amber-500/15 text-[var(--kilo-warning)] text-[10px] font-mono font-medium shrink-0">
                             <Trophy className="w-2.5 h-2.5" /> {w.prs.length} PR
                           </span>
                         )}
                       </div>
-                      <div className="text-xs text-[#707070] truncate mt-0.5">
+                      <div className="text-xs text-[var(--kilo-dim)] truncate mt-0.5">
                         {preview || (yoga ? 'Yoga Practice' : 'No exercises')}
-                        {extra && <span className="font-mono text-[#8f8f8f]">{extra}</span>}
+                        {extra && <span className="font-mono text-[var(--kilo-muted)]">{extra}</span>}
                       </div>
-                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[#8f8f8f] mt-1.5 font-mono">
+                      <div className="flex flex-wrap items-center gap-3 text-[11px] text-[var(--kilo-muted)] mt-1.5 font-mono">
                         <span>
                           {new Date(w.startedAt).toLocaleDateString('en-US', {
                             weekday: 'short', month: 'short', day: 'numeric',
@@ -989,10 +989,10 @@ export const HistoryTab: React.FC<Props> = ({
                         </span>
                         <span>{fmtMin(w.durationSec)}</span>
                         {yoga ? (
-                          <span className="text-[#3ecf8e]">{w.exercises.length} poses</span>
+                          <span className="text-[var(--kilo-accent)]">{w.exercises.length} poses</span>
                         ) : (
                           <>
-                            <span className="text-[#3ecf8e]">
+                            <span className="text-[var(--kilo-accent)]">
                               {wVol(w).toLocaleString()} {weightUnit}
                             </span>
                             <span>{w.totalSets} sets</span>
@@ -1000,7 +1000,7 @@ export const HistoryTab: React.FC<Props> = ({
                         )}
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#606060] group-hover:text-[#ededed] shrink-0 transition-colors" />
+                    <ChevronRight className="w-4 h-4 text-[var(--kilo-placeholder)] group-hover:text-[var(--kilo-text)] shrink-0 transition-colors" />
                   </button>
                 );
               })}
@@ -1009,7 +1009,7 @@ export const HistoryTab: React.FC<Props> = ({
             {/* Clean Supabase-Style Pagination Bar */}
             {totalPages > 1 && (
               <div className="flex items-center justify-between pt-1">
-                <span className="text-[11px] font-mono text-[#707070]">
+                <span className="text-[11px] font-mono text-[var(--kilo-dim)]">
                   Showing {(safePage - 1) * PAGE_SIZE + 1}–{Math.min(safePage * PAGE_SIZE, filteredWorkouts.length)} of{' '}
                   {filteredWorkouts.length}
                 </span>
@@ -1017,17 +1017,17 @@ export const HistoryTab: React.FC<Props> = ({
                   <button
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
                     disabled={safePage <= 1}
-                    className="h-8 px-2.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] disabled:opacity-35 text-xs text-[#ededed] flex items-center gap-1"
+                    className="h-8 px-2.5 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] disabled:opacity-35 text-xs text-[var(--kilo-text)] flex items-center gap-1"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" /> Prev
                   </button>
-                  <span className="px-2.5 text-xs font-mono text-[#8f8f8f]">
+                  <span className="px-2.5 text-xs font-mono text-[var(--kilo-muted)]">
                     {safePage} / {totalPages}
                   </span>
                   <button
                     onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                     disabled={safePage >= totalPages}
-                    className="h-8 px-2.5 rounded-md bg-[#1c1c1c] hover:bg-[#232323] border border-[#2e2e2e] disabled:opacity-35 text-xs text-[#ededed] flex items-center gap-1"
+                    className="h-8 px-2.5 rounded-md bg-[var(--kilo-card)] hover:bg-[var(--kilo-field)] border border-[var(--kilo-line)] disabled:opacity-35 text-xs text-[var(--kilo-text)] flex items-center gap-1"
                   >
                     Next <ChevronRight className="w-3.5 h-3.5" />
                   </button>
